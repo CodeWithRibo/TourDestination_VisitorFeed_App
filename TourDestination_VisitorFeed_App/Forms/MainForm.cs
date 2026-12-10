@@ -610,10 +610,10 @@ namespace TourDestination_VisitorFeed_App.Forms
             };
 
             // Centered Large Photo + Rating + Action Buttons Below
-            var photoPanel = new Panel { Dock = DockStyle.Top, Height = 266, Padding = new Padding(0, 4, 0, 8) };
+            var photoPanel = new Panel { Dock = DockStyle.Top, Height = 320, Padding = new Padding(0, 4, 0, 8) };
             _picDestination = new Guna2PictureBox
             {
-                Size = new Size(320, 175),
+                Size = new Size(430, 230),
                 SizeMode = PictureBoxSizeMode.Zoom,
                 BorderRadius = 10,
                 FillColor = ColorTranslator.FromHtml("#F1F5F9")
@@ -683,8 +683,8 @@ namespace TourDestination_VisitorFeed_App.Forms
             photoPanel.Resize += (_, _) =>
             {
                 _picDestination.Location = new Point(Math.Max(0, (photoPanel.Width - _picDestination.Width) / 2), 4);
-                _lblDetailRatingBadge.Location = new Point(Math.Max(0, (photoPanel.Width - _lblDetailRatingBadge.Width) / 2), 184);
-                photoBtnBar.Location = new Point(Math.Max(0, (photoPanel.Width - photoBtnBar.Width) / 2), 214);
+                _lblDetailRatingBadge.Location = new Point(Math.Max(0, (photoPanel.Width - _lblDetailRatingBadge.Width) / 2), 240);
+                photoBtnBar.Location = new Point(Math.Max(0, (photoPanel.Width - photoBtnBar.Width) / 2), 270);
             };
             root.Controls.Add(photoPanel, 0, 0);
 
@@ -1701,15 +1701,15 @@ namespace TourDestination_VisitorFeed_App.Forms
 
         private void DrawPlaceholderImage()
         {
-            var bmp = new Bitmap(230, 150);
+            var bmp = new Bitmap(430, 230);
             using var g = Graphics.FromImage(bmp);
             g.Clear(ColorTranslator.FromHtml("#F1F5F9"));
             using var pen = new Pen(ColorTranslator.FromHtml("#CBD5E1"), 1);
-            g.DrawRectangle(pen, 0, 0, 229, 149);
+            g.DrawRectangle(pen, 0, 0, 429, 229);
             using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
             using var brush = new SolidBrush(ColorTranslator.FromHtml("#64748B"));
-            g.DrawString("No Photo Available", new Font("Segoe UI", 9.5f, FontStyle.Bold), brush,
-                new RectangleF(0, 0, 230, 150), sf);
+            g.DrawString("No Photo Available", new Font("Segoe UI", 10f, FontStyle.Bold), brush,
+                new RectangleF(0, 0, 430, 230), sf);
 
             _picDestination.Image?.Dispose();
             _picDestination.Image = bmp;
