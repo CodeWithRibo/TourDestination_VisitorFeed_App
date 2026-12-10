@@ -1,8 +1,6 @@
 namespace TourDestination_VisitorFeed_App.Models
 {
-    /// <summary>
-    /// Combined view model merging MySQL Destination data with aggregated MongoDB rating metrics.
-    /// </summary>
+
     public sealed class DestinationDisplayItem
     {
         public int DestinationId { get; set; }

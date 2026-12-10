@@ -56,6 +56,7 @@ namespace TourDestination_VisitorFeed_App.Forms
         private int? _editingDestinationId;
         private string? _editingFeedbackId;
         private string? _selectedImagePath;
+        private string? _selectedFeedbackImagePath;
         private int _selectedRating = 5;
         private bool _isLoading;
         private bool _hasUnsavedDestChanges;
@@ -63,19 +64,19 @@ namespace TourDestination_VisitorFeed_App.Forms
 
         public bool SignOutRequested { get; private set; }
 
-        // Header
+
         private Label _lblUserBadge = null!;
         private Guna2Button _btnSignOut = null!;
         private Label _lblStatusBanner = null!;
 
-        // KPI Labels
+
         private Label _lblKpiDestinations = null!;
         private Label _lblKpiFeedback = null!;
         private Label _lblKpiAvgRating = null!;
         private Label _lblKpiTopRated = null!;
         private Label _lblKpiTopSub = null!;
 
-        // Filters & Export
+
         private Guna2TextBox _txtSearch = null!;
         private Guna2ComboBox _cmbCategoryFilter = null!;
         private Guna2ComboBox _cmbMinRatingFilter = null!;
@@ -85,11 +86,11 @@ namespace TourDestination_VisitorFeed_App.Forms
         private Guna2Button _btnExportPdf = null!;
         private Guna2Button _btnRefresh = null!;
 
-        // Directory Grid
+
         private Guna2DataGridView _dgvDestinations = null!;
         private Label _lblNoSearchFound = null!;
 
-        // Right Panel Tabs
+
         private Guna2TabControl _rightTabs = null!;
 
         
@@ -113,7 +114,7 @@ namespace TourDestination_VisitorFeed_App.Forms
         private Guna2Button _btnSaveDest = null!;
         private Guna2Button _btnDeleteDest = null!;
 
-        // Visitor Read-Only View Details Card
+
         private Guna2ShadowPanel _visitorDetailCard = null!;
         private Label _lblViewName = null!;
         private Label _lblViewCategory = null!;
@@ -122,7 +123,7 @@ namespace TourDestination_VisitorFeed_App.Forms
         private Label _lblViewHours = null!;
         private Label _lblViewDescription = null!;
 
-        // Visitor Feedback Controls
+   
         private Label _lblFeedbackDestHeader = null!;
         private Label _lblRatingBreakdown = null!;
         private Guna2ComboBox _cmbFeedbackRatingFilter = null!;
@@ -133,6 +134,8 @@ namespace TourDestination_VisitorFeed_App.Forms
         private Guna2Button _btnFlagFeedback = null!;
         private Guna2Button _btnHideFeedback = null!;
         private Guna2Button _btnReplyFeedback = null!;
+        private Guna2PictureBox _picSelectedFeedbackImage = null!;
+        private Label _lblSelectedFeedbackImage = null!;
         private readonly List<Guna2Button> _feedbackTagButtons = new();
         private Guna2TextBox _txtVisitorName = null!;
         private Guna2CheckBox _chkAnonymous = null!;
@@ -142,6 +145,9 @@ namespace TourDestination_VisitorFeed_App.Forms
         private Guna2ComboBox _cmbVisitType = null!;
         private Guna2TextBox _txtFeedbackTags = null!;
         private Guna2TextBox _txtFeedbackComment = null!;
+        private Guna2PictureBox _picFeedbackThumb = null!;
+        private Guna2Button _btnAttachFeedbackPhoto = null!;
+        private Guna2Button _btnClearFeedbackPhoto = null!;
         private Guna2Button _btnSubmitFeedback = null!;
         private Guna2Button _btnCancelFeedbackEdit = null!;
 
@@ -1190,6 +1196,48 @@ namespace TourDestination_VisitorFeed_App.Forms
             {
                 _btnEditFeedback, _btnDeleteFeedback, _btnFlagFeedback, _btnHideFeedback, _btnReplyFeedback
             });
+
+            _picSelectedFeedbackImage = new Guna2PictureBox
+            {
+                Size = new Size(56, 36),
+                SizeMode = PictureBoxSizeMode.Zoom,
+                BorderRadius = 6,
+                FillColor = ColorTranslator.FromHtml("#F1F5F9"),
+                Margin = new Padding(12, 0, 4, 4),
+                Cursor = Cursors.Hand,
+                Visible = false
+            };
+            _picSelectedFeedbackImage.Click += (_, _) =>
+            {
+                if (_picSelectedFeedbackImage.Image is null) return;
+                using var preview = new Form
+                {
+                    Text = "Visitor Photo Preview",
+                    Size = new Size(720, 520),
+                    StartPosition = FormStartPosition.CenterParent,
+                    BackColor = Color.Black
+                };
+                preview.Controls.Add(new PictureBox
+                {
+                    Dock = DockStyle.Fill,
+                    SizeMode = PictureBoxSizeMode.Zoom,
+                    Image = _picSelectedFeedbackImage.Image
+                });
+                preview.ShowDialog(this);
+            };
+
+            _lblSelectedFeedbackImage = new Label
+            {
+                Text = "Photo attached (click to view)",
+                AutoSize = true,
+                Font = new Font("Segoe UI", 8.2f, FontStyle.Italic),
+                ForeColor = ColorTranslator.FromHtml("#0F766E"),
+                Margin = new Padding(2, 10, 0, 0),
+                Visible = false
+            };
+
+            modBar.Controls.Add(_picSelectedFeedbackImage);
+            modBar.Controls.Add(_lblSelectedFeedbackImage);
             container.Controls.Add(modBar, 0, 2);
 
             // Submit / Update Feedback Form
@@ -1355,6 +1403,70 @@ namespace TourDestination_VisitorFeed_App.Forms
             formGrid.Controls.Add(commentWrapper, 0, 5);
             formGrid.SetColumnSpan(commentWrapper, 2);
 
+            // Optional Photo Attachment Row
+            var photoAttachCard = new Guna2Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 66,
+                FillColor = Color.White,
+                BorderRadius = 8,
+                BorderThickness = 1,
+                BorderColor = ColorTranslator.FromHtml("#E2E8F0"),
+                Padding = new Padding(8, 6, 8, 6),
+                Margin = new Padding(0, 2, 0, 6)
+            };
+
+            _picFeedbackThumb = new Guna2PictureBox
+            {
+                Location = new Point(8, 7),
+                Size = new Size(68, 50),
+                SizeMode = PictureBoxSizeMode.Zoom,
+                BorderRadius = 6,
+                FillColor = ColorTranslator.FromHtml("#F1F5F9")
+            };
+
+            _btnAttachFeedbackPhoto = new Guna2Button
+            {
+                Text = "Attach Photo (Optional)",
+                Location = new Point(86, 16),
+                Size = new Size(165, 32),
+                BorderRadius = 7,
+                BorderThickness = 1,
+                BorderColor = ColorTranslator.FromHtml("#0F766E"),
+                FillColor = Color.White,
+                ForeColor = ColorTranslator.FromHtml("#0F766E"),
+                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            _btnAttachFeedbackPhoto.Click += BtnAttachFeedbackPhoto_Click;
+
+            _btnClearFeedbackPhoto = new Guna2Button
+            {
+                Text = "Remove",
+                Location = new Point(259, 16),
+                Size = new Size(82, 32),
+                BorderRadius = 7,
+                BorderThickness = 1,
+                BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
+                FillColor = Color.White,
+                ForeColor = ColorTranslator.FromHtml("#64748B"),
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                Visible = false
+            };
+            _btnClearFeedbackPhoto.Click += (_, _) =>
+            {
+                _selectedFeedbackImagePath = null;
+                LoadFeedbackThumbSafely(null);
+            };
+
+            photoAttachCard.Controls.AddRange(new Control[]
+            {
+                _picFeedbackThumb, _btnAttachFeedbackPhoto, _btnClearFeedbackPhoto
+            });
+            formGrid.Controls.Add(photoAttachCard, 0, 6);
+            formGrid.SetColumnSpan(photoAttachCard, 2);
+
             var feedbackBtnBar = new FlowLayoutPanel
             {
                 Dock = DockStyle.Top,
@@ -1393,7 +1505,7 @@ namespace TourDestination_VisitorFeed_App.Forms
             _btnCancelFeedbackEdit.Click += (_, _) => ResetFeedbackForm();
 
             feedbackBtnBar.Controls.AddRange(new Control[] { _btnSubmitFeedback, _btnCancelFeedbackEdit });
-            formGrid.Controls.Add(feedbackBtnBar, 0, 6);
+            formGrid.Controls.Add(feedbackBtnBar, 0, 7);
             formGrid.SetColumnSpan(feedbackBtnBar, 2);
 
             submitCard.Controls.Add(formGrid);
@@ -1972,12 +2084,41 @@ namespace TourDestination_VisitorFeed_App.Forms
             {
                 _btnEditFeedback.Enabled = false;
                 _btnDeleteFeedback.Enabled = false;
+                UpdateSelectedFeedbackImagePreview(null);
                 return;
             }
 
             bool isOwner = string.Equals(selected.VisitorUsername, _currentUser.Username, StringComparison.OrdinalIgnoreCase);
             _btnEditFeedback.Enabled = isOwner;
             _btnDeleteFeedback.Enabled = _currentUser.IsAdmin || isOwner;
+            UpdateSelectedFeedbackImagePreview(selected.ImagePath);
+        }
+
+        private void UpdateSelectedFeedbackImagePreview(string? imagePath)
+        {
+            _picSelectedFeedbackImage.Image?.Dispose();
+            _picSelectedFeedbackImage.Image = null;
+
+            if (string.IsNullOrWhiteSpace(imagePath) || !File.Exists(imagePath))
+            {
+                _picSelectedFeedbackImage.Visible = false;
+                _lblSelectedFeedbackImage.Visible = false;
+                return;
+            }
+
+            try
+            {
+                using var stream = new FileStream(imagePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var img = Image.FromStream(stream);
+                _picSelectedFeedbackImage.Image = new Bitmap(img);
+                _picSelectedFeedbackImage.Visible = true;
+                _lblSelectedFeedbackImage.Visible = true;
+            }
+            catch
+            {
+                _picSelectedFeedbackImage.Visible = false;
+                _lblSelectedFeedbackImage.Visible = false;
+            }
         }
 
         private void BtnBrowsePhoto_Click(object? sender, EventArgs e)
@@ -2229,6 +2370,8 @@ namespace TourDestination_VisitorFeed_App.Forms
                 v => v.Equals(feedback.VisitType, StringComparison.OrdinalIgnoreCase)) ?? VisitTypes[0];
             _txtFeedbackTags.Text = feedback.Tags is { Count: > 0 } ? string.Join(", ", feedback.Tags) : string.Empty;
             _txtFeedbackComment.Text = feedback.Comment;
+            _selectedFeedbackImagePath = feedback.ImagePath;
+            LoadFeedbackThumbSafely(feedback.ImagePath);
 
             _btnSubmitFeedback.Text = "Update Feedback";
             _btnCancelFeedbackEdit.Visible = true;
@@ -2245,8 +2388,68 @@ namespace TourDestination_VisitorFeed_App.Forms
             _cmbVisitType.SelectedIndex = 0;
             _txtFeedbackTags.Clear();
             _txtFeedbackComment.Clear();
+            _selectedFeedbackImagePath = null;
+            LoadFeedbackThumbSafely(null);
             _btnSubmitFeedback.Text = "Submit Feedback";
             _btnCancelFeedbackEdit.Visible = false;
+        }
+
+        private void BtnAttachFeedbackPhoto_Click(object? sender, EventArgs e)
+        {
+            using var dialog = new OpenFileDialog
+            {
+                Title = "Attach Feedback Photo (Optional)",
+                Filter = "Image Files (*.jpg;*.jpeg;*.png;*.bmp;*.webp)|*.jpg;*.jpeg;*.png;*.bmp;*.webp"
+            };
+
+            if (dialog.ShowDialog() != DialogResult.OK)
+                return;
+
+            try
+            {
+                string ext = Path.GetExtension(dialog.FileName).ToLowerInvariant();
+                if (!AllowedImageExtensions.Contains(ext))
+                {
+                    ToastForm.ShowToast("Invalid Image", "Please select a .jpg, .jpeg, .png, .bmp, or .webp file.", ToastType.Warning);
+                    return;
+                }
+
+                Directory.CreateDirectory(DatabaseSettings.FeedbackImagesFolder);
+                string fileName = $"{Guid.NewGuid():N}{ext}";
+                string targetPath = Path.Combine(DatabaseSettings.FeedbackImagesFolder, fileName);
+                File.Copy(dialog.FileName, targetPath, overwrite: true);
+
+                _selectedFeedbackImagePath = targetPath;
+                LoadFeedbackThumbSafely(targetPath);
+            }
+            catch (Exception ex)
+            {
+                ShowGunaError("Image Error", $"Could not attach image:\n{ex.Message}");
+            }
+        }
+
+        private void LoadFeedbackThumbSafely(string? imagePath)
+        {
+            _picFeedbackThumb.Image?.Dispose();
+            _picFeedbackThumb.Image = null;
+
+            if (string.IsNullOrWhiteSpace(imagePath) || !File.Exists(imagePath))
+            {
+                _btnClearFeedbackPhoto.Visible = false;
+                return;
+            }
+
+            try
+            {
+                using var stream = new FileStream(imagePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var img = Image.FromStream(stream);
+                _picFeedbackThumb.Image = new Bitmap(img);
+                _btnClearFeedbackPhoto.Visible = true;
+            }
+            catch
+            {
+                _btnClearFeedbackPhoto.Visible = false;
+            }
         }
 
         private bool ValidateFeedbackInputs(DestinationDisplayItem? destination)
@@ -2314,6 +2517,7 @@ namespace TourDestination_VisitorFeed_App.Forms
                 VisitType = _cmbVisitType.SelectedItem!.ToString()!,
                 Comment = _txtFeedbackComment.Text.Trim(),
                 Tags = tags,
+                ImagePath = _selectedFeedbackImagePath,
                 CreatedAt = DateTime.UtcNow
             };
 

@@ -4,7 +4,7 @@ namespace TourDestination_VisitorFeed_App.Config
     {
         public static string MySqlConnectionString { get; } =
             "Server=localhost;Port=3306;Database=TourismDirectoryDB;User ID=root;Password=Pogi12345;AllowUserVariables=True;";
-
+   
         public static string MySqlServerConnectionString { get; } =
             "Server=localhost;Port=3306;User ID=root;Password=Pogi12345;AllowUserVariables=True;";
 
@@ -18,5 +18,8 @@ namespace TourDestination_VisitorFeed_App.Config
 
         public static string DestinationImagesFolder { get; } =
             Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DestinationImages");
+
+        public static string FeedbackImagesFolder { get; } =
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "FeedbackImages");
     }
 }

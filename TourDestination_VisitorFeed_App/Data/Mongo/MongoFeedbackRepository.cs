@@ -49,7 +49,8 @@ namespace TourDestination_VisitorFeed_App.Data.Mongo
                 .Set(f => f.VisitDate, feedback.VisitDate)
                 .Set(f => f.VisitType, feedback.VisitType)
                 .Set(f => f.Comment, feedback.Comment)
-                .Set(f => f.Tags, feedback.Tags);
+                .Set(f => f.Tags, feedback.Tags)
+                .Set(f => f.ImagePath, feedback.ImagePath);
 
             var result = await _collection.UpdateOneAsync(f => f.Id == feedback.Id, update);
             return result.ModifiedCount > 0 || result.MatchedCount > 0;

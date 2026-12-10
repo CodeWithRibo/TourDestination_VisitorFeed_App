@@ -2,9 +2,7 @@ using System.Security.Cryptography;
 
 namespace TourDestination_VisitorFeed_App.Services
 {
-    /// <summary>
-    /// Salted PBKDF2-SHA256 password hashing and constant-time verification.
-    /// </summary>
+
     public static class PasswordHasher
     {
         private const int SaltSize = 16;

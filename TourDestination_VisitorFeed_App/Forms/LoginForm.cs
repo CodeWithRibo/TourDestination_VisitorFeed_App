@@ -15,9 +15,7 @@ namespace TourDestination_VisitorFeed_App.Forms
         private Guna2TextBox _txtUsername = null!;
         private Guna2TextBox _txtPassword = null!;
         private Guna2CheckBox _chkShowPassword = null!;
-        private Guna2Button _btnLogin = null!;
-        //private Guna2Button _btnFillAdmin = null!;
-        //private Guna2Button _btnFillVisitor = null!;
+        private Guna2Button _btnLogin = null!;  
         private Label _lblStatus = null!;
 
         public User? AuthenticatedUser { get; private set; }
@@ -183,47 +181,7 @@ namespace TourDestination_VisitorFeed_App.Forms
                 ForeColor = ColorTranslator.FromHtml("#64748B")
             };
 
-            //_btnFillAdmin = new Guna2Button
-            //{
-            //    Text = "Admin (admin)",
-            //    Location = new Point(30, 426),
-            //    Size = new Size(156, 34),
-            //    BorderRadius = 6,
-            //    BorderThickness = 1,
-            //    BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
-            //    FillColor = ColorTranslator.FromHtml("#F8FAFC"),
-            //    ForeColor = ColorTranslator.FromHtml("#0F172A"),
-            //    Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
-            //    Cursor = Cursors.Hand
-            //};
-            //_btnFillAdmin.Click += (_, _) =>
-            //{
-            //    _txtUsername.Text = "admin";
-            //    _txtPassword.Text = "Admin@123";
-            //    _errorProvider.Clear();
-            //    _lblStatus.Text = string.Empty;
-            //};
-
-            //_btnFillVisitor = new Guna2Button
-            //{
-            //    Text = "Visitor (visitor)",
-            //    Location = new Point(199, 426),
-            //    Size = new Size(156, 34),
-            //    BorderRadius = 6,
-            //    BorderThickness = 1,
-            //    BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
-            //    FillColor = ColorTranslator.FromHtml("#F8FAFC"),
-            //    ForeColor = ColorTranslator.FromHtml("#0F172A"),
-            //    Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
-            //    Cursor = Cursors.Hand
-            //};
-            //_btnFillVisitor.Click += (_, _) =>
-            //{
-            //    _txtUsername.Text = "visitor";
-            //    _txtPassword.Text = "Visitor@123";
-            //    _errorProvider.Clear();
-            //    _lblStatus.Text = string.Empty;
-            //};
+          
 
             var btnRegisterLink = new Guna2Button
             {
@@ -255,7 +213,7 @@ namespace TourDestination_VisitorFeed_App.Forms
                 lblUser, _txtUsername,
                 lblPass, _txtPassword,
                 _chkShowPassword, _lblStatus, _btnLogin,
-                //lblQuickFill, _btnFillAdmin, _btnFillVisitor,
+              
                 btnRegisterLink
             });
 
@@ -334,9 +292,7 @@ namespace TourDestination_VisitorFeed_App.Forms
 
         private void SetLoading(bool loading)
         {
-            _btnLogin.Enabled = !loading;
-            //_btnFillAdmin.Enabled = !loading;
-            //_btnFillVisitor.Enabled = !loading;
+            _btnLogin.Enabled = !loading;       
             _btnLogin.Text = loading ? "Signing in..." : "Sign In";
             Cursor = loading ? Cursors.WaitCursor : Cursors.Default;
         }
