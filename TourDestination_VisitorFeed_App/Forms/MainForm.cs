@@ -17,20 +17,7 @@ namespace TourDestination_VisitorFeed_App.Forms
     {
         private static readonly string[] Categories =
         {
-            "Beach & Island",
-            "Mountain & Highland",
-            "Waterfall & River",
-            "Eco-Park & Cave",
-            "Heritage & Historical",
-            "Museum & Art Gallery",
-            "Religious & Pilgrimage",
-            "Resort & Staycation",
-            "Theme Park & Recreation",
-            "Adventure & Sports",
-            "Food & Night Market",
-            "Urban Landmark & Mall",
-            "Park",
-            "City"
+            "Beach", "Mountain", "Heritage", "Park", "Waterfall", "City"
         };
 
         private static readonly string[] VisitTypes =
@@ -84,19 +71,18 @@ namespace TourDestination_VisitorFeed_App.Forms
 
         // Directory Grid
         private Guna2DataGridView _dgvDestinations = null!;
-        private Label _lblNoSearchFound = null!;
 
         // Right Panel Tabs
         private Guna2TabControl _rightTabs = null!;
 
-        
+        // Shared Photo + Maps Controls
         private Guna2PictureBox _picDestination = null!;
         private Guna2Button _btnBrowsePhoto = null!;
         private Guna2Button _btnClearPhoto = null!;
         private Guna2Button _btnOpenMaps = null!;
         private Label _lblDetailRatingBadge = null!;
 
-     
+        // Admin Destination Editor Controls
         private Panel _adminDetailHost = null!;
         private Guna2TextBox _txtDestName = null!;
         private Guna2ComboBox _cmbDestCategory = null!;
@@ -123,10 +109,8 @@ namespace TourDestination_VisitorFeed_App.Forms
         private Guna2DataGridView _dgvFeedback = null!;
         private Guna2Button _btnEditFeedback = null!;
         private Guna2Button _btnDeleteFeedback = null!;
-        private readonly List<Guna2Button> _feedbackTagButtons = new();
         private Guna2TextBox _txtVisitorName = null!;
-        private Guna2CheckBox _chkAnonymous = null!;
-        private readonly Label[] _starButtons = new Label[5];
+        private readonly Guna2Button[] _starButtons = new Guna2Button[5];
         private Label _lblRatingStarsPreview = null!;
         private Guna2DateTimePicker _dtpVisitDate = null!;
         private Guna2ComboBox _cmbVisitType = null!;
@@ -139,7 +123,6 @@ namespace TourDestination_VisitorFeed_App.Forms
         {
             _currentUser = currentUser;
             InitializeUi();
-            AppIconHelper.ApplyFormIcon(this);
             ApplyRoleBasedAccess();
 
             _searchDebounceTimer.Tick += (_, _) =>
@@ -153,13 +136,12 @@ namespace TourDestination_VisitorFeed_App.Forms
 
         private void InitializeUi()
         {
-            Text = "Tourist Destination Directory and Visitor Feedback System";
+            Text = "Tourist Destination Directory & Visitor Feedback";
             MinimumSize = new Size(1200, 760);
             Size = new Size(1380, 840);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = ColorTranslator.FromHtml("#F4F6F9");
             Font = new Font("Segoe UI", 9.5f);
-
 
             _errorProvider.BlinkStyle = ErrorBlinkStyle.NeverBlink;
 
@@ -189,7 +171,7 @@ namespace TourDestination_VisitorFeed_App.Forms
 
             var lblTitle = new Label
             {
-                Text = "Tourist Destination Directory and Visitor Feedback",
+                Text = "Tourist Destination Directory & Visitor Feedback",
                 Font = new Font("Segoe UI", 18f, FontStyle.Bold),
                 ForeColor = ColorTranslator.FromHtml("#0F172A"),
                 Location = new Point(0, 4),
@@ -257,16 +239,9 @@ namespace TourDestination_VisitorFeed_App.Forms
                 kpiGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
 
             var (c1, v1, _) = CreateKpiCard("TOTAL DESTINATIONS", "0", "Active listed destinations", "#0F766E");
-            v1.ForeColor = ColorTranslator.FromHtml("#0F766E"); // Deep Teal
-
             var (c2, v2, _) = CreateKpiCard("VISITOR FEEDBACK", "0", "Submitted visitor reviews", "#1E3A5F");
-            v2.ForeColor = ColorTranslator.FromHtml("#1E3A8A"); // Deep Navy
-
             var (c3, v3, _) = CreateKpiCard("OVERALL AVG RATING", "0.0 ★", "Across all reviews", "#D97706");
-            v3.ForeColor = ColorTranslator.FromHtml("#B45309"); // Rich Amber (crisp contrast on white)
-
-            var (c4, v4, sub4) = CreateKpiCard("TOP RATED SPOT", "N/A", "0 free-entry spots", "#059669");
-            v4.ForeColor = ColorTranslator.FromHtml("#065F46"); // Deep Emerald (distinct from Card 1)
+            var (c4, v4, sub4) = CreateKpiCard("TOP RATED SPOT", "N/A", "0 free-entry spots", "#0F766E");
 
             _lblKpiDestinations = v1;
             _lblKpiFeedback = v2;
@@ -536,29 +511,17 @@ namespace TourDestination_VisitorFeed_App.Forms
 
             _dgvDestinations.Columns.AddRange(new DataGridViewColumn[]
             {
-                new DataGridViewTextBoxColumn { DataPropertyName = "Name", HeaderText = "Destination", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 120 },
+                new DataGridViewTextBoxColumn { DataPropertyName = "DestinationId", HeaderText = "ID", Width = 44 },
+                new DataGridViewTextBoxColumn { DataPropertyName = "Name", HeaderText = "Destination", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 32 },
                 new DataGridViewTextBoxColumn { DataPropertyName = "Category", HeaderText = "Category", Width = 90 },
-                new DataGridViewTextBoxColumn { DataPropertyName = "Location", HeaderText = "Location", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 100 },
+                new DataGridViewTextBoxColumn { DataPropertyName = "Location", HeaderText = "Location", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 24 },
                 new DataGridViewTextBoxColumn { DataPropertyName = "EntryFeeDisplay", HeaderText = "Entry Fee", Width = 86 },
                 new DataGridViewTextBoxColumn { DataPropertyName = "RatingDisplay", HeaderText = "Rating", Width = 110 }
             });
             _dgvDestinations.SelectionChanged += DgvDestinations_SelectionChanged;
 
-            _lblNoSearchFound = new Label
-            {
-                Text = "No search found",
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleCenter,
-                Font = new Font("Segoe UI", 12f, FontStyle.Bold),
-                ForeColor = ColorTranslator.FromHtml("#64748B"),
-                BackColor = Color.White,
-                Visible = false
-            };
-
-            gridCard.Controls.Add(_lblNoSearchFound);
             gridCard.Controls.Add(_dgvDestinations);
             gridCard.Controls.Add(lblGridHeader);
-            _lblNoSearchFound.BringToFront();
             split.Panel1.Controls.Add(gridCard);
 
             _rightTabs = new Guna2TabControl
@@ -609,13 +572,14 @@ namespace TourDestination_VisitorFeed_App.Forms
                 Padding = new Padding(4)
             };
 
-            // Centered Large Photo + Rating + Action Buttons Below
-            var photoPanel = new Panel { Dock = DockStyle.Top, Height = 266, Padding = new Padding(0, 4, 0, 8) };
+            // Shared Photo + Rating + Google Maps Header
+            var photoPanel = new Panel { Dock = DockStyle.Top, Height = 162 };
             _picDestination = new Guna2PictureBox
             {
-                Size = new Size(320, 175),
+                Location = new Point(0, 0),
+                Size = new Size(230, 150),
                 SizeMode = PictureBoxSizeMode.Zoom,
-                BorderRadius = 10,
+                BorderRadius = 8,
                 FillColor = ColorTranslator.FromHtml("#F1F5F9")
             };
             DrawPlaceholderImage();
@@ -623,23 +587,17 @@ namespace TourDestination_VisitorFeed_App.Forms
             _lblDetailRatingBadge = new Label
             {
                 Text = "Select a destination",
-                Size = new Size(360, 24),
-                TextAlign = ContentAlignment.MiddleCenter,
+                Location = new Point(242, 4),
+                Size = new Size(220, 32),
                 Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
                 ForeColor = ColorTranslator.FromHtml("#D97706")
-            };
-
-            var photoBtnBar = new FlowLayoutPanel
-            {
-                AutoSize = true,
-                FlowDirection = FlowDirection.LeftToRight,
-                WrapContents = false
             };
 
             _btnOpenMaps = new Guna2Button
             {
                 Text = "View on Google Maps",
-                Size = new Size(155, 32),
+                Location = new Point(242, 38),
+                Size = new Size(165, 32),
                 BorderRadius = 7,
                 FillColor = ColorTranslator.FromHtml("#0F766E"),
                 ForeColor = Color.White,
@@ -651,7 +609,8 @@ namespace TourDestination_VisitorFeed_App.Forms
             _btnBrowsePhoto = new Guna2Button
             {
                 Text = "Browse Photo...",
-                Size = new Size(120, 32),
+                Location = new Point(242, 78),
+                Size = new Size(165, 32),
                 BorderRadius = 7,
                 FillColor = ColorTranslator.FromHtml("#1E3A5F"),
                 ForeColor = Color.White,
@@ -663,7 +622,8 @@ namespace TourDestination_VisitorFeed_App.Forms
             _btnClearPhoto = new Guna2Button
             {
                 Text = "Clear Photo",
-                Size = new Size(98, 32),
+                Location = new Point(242, 116),
+                Size = new Size(165, 32),
                 BorderRadius = 7,
                 BorderThickness = 1,
                 BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
@@ -678,14 +638,10 @@ namespace TourDestination_VisitorFeed_App.Forms
                 DrawPlaceholderImage();
             };
 
-            photoBtnBar.Controls.AddRange(new Control[] { _btnOpenMaps, _btnBrowsePhoto, _btnClearPhoto });
-            photoPanel.Controls.AddRange(new Control[] { _picDestination, _lblDetailRatingBadge, photoBtnBar });
-            photoPanel.Resize += (_, _) =>
+            photoPanel.Controls.AddRange(new Control[]
             {
-                _picDestination.Location = new Point(Math.Max(0, (photoPanel.Width - _picDestination.Width) / 2), 4);
-                _lblDetailRatingBadge.Location = new Point(Math.Max(0, (photoPanel.Width - _lblDetailRatingBadge.Width) / 2), 184);
-                photoBtnBar.Location = new Point(Math.Max(0, (photoPanel.Width - photoBtnBar.Width) / 2), 214);
-            };
+                _picDestination, _lblDetailRatingBadge, _btnOpenMaps, _btnBrowsePhoto, _btnClearPhoto
+            });
             root.Controls.Add(photoPanel, 0, 0);
 
             // Admin Editor Panel
@@ -722,14 +678,13 @@ namespace TourDestination_VisitorFeed_App.Forms
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 Font = new Font("Segoe UI", 9.5f)
             };
-            _cmbDestCategory.Items.Add("Select Category");
             _cmbDestCategory.Items.AddRange(Categories);
-            _cmbDestCategory.SelectedIndex = 0;
+            _cmbDestCategory.SelectedIndex = -1;
 
             layout.Controls.Add(WrapField("Destination Name *", _txtDestName), 0, 0);
             layout.Controls.Add(WrapField("Category *", _cmbDestCategory), 1, 0);
 
-            _txtDestLocation = CreateFormTextBox("Search location (e.g. Caloocan, Metro Manila)", 150);
+            _txtDestLocation = CreateFormTextBox("Search PSGC location (e.g. Caloocan, Metro Manila)", 150);
             var psgcSource = new AutoCompleteStringCollection();
             psgcSource.AddRange(PsgcLocations.Locations);
             _txtDestLocation.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
@@ -748,7 +703,7 @@ namespace TourDestination_VisitorFeed_App.Forms
                 Font = new Font("Segoe UI", 9.5f)
             };
 
-            layout.Controls.Add(WrapField("Location *", _txtDestLocation), 0, 1);
+            layout.Controls.Add(WrapField("Location (PSGC) *", _txtDestLocation), 0, 1);
             layout.Controls.Add(WrapField("Entry Fee (PHP) *", _numEntryFee), 1, 1);
 
             // Operating Hours Time Pickers
@@ -950,7 +905,7 @@ namespace TourDestination_VisitorFeed_App.Forms
             };
             container.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
             container.RowStyles.Add(new RowStyle(SizeType.Percent, 45f));
-            container.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+            container.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
             container.RowStyles.Add(new RowStyle(SizeType.Percent, 55f));
 
             _lblFeedbackDestHeader = new Label
@@ -994,19 +949,17 @@ namespace TourDestination_VisitorFeed_App.Forms
             {
                 Dock = DockStyle.Fill,
                 FlowDirection = FlowDirection.LeftToRight,
-                Padding = new Padding(0, 4, 0, 4)
+                Padding = new Padding(0, 3, 0, 0)
             };
 
             _btnEditFeedback = new Guna2Button
             {
                 Text = "Edit Selected",
-                Size = new Size(132, 36),
-                BorderRadius = 10,
+                Size = new Size(125, 32),
+                BorderRadius = 6,
                 FillColor = ColorTranslator.FromHtml("#1E3A5F"),
-                HoverState = { FillColor = ColorTranslator.FromHtml("#172554") },
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
-                Margin = new Padding(0, 4, 8, 4),
+                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             _btnEditFeedback.Click += BtnEditFeedback_Click;
@@ -1014,15 +967,11 @@ namespace TourDestination_VisitorFeed_App.Forms
             _btnDeleteFeedback = new Guna2Button
             {
                 Text = "Delete Selected",
-                Size = new Size(142, 36),
-                BorderRadius = 10,
-                BorderThickness = 1,
-                BorderColor = ColorTranslator.FromHtml("#FECACA"),
-                FillColor = ColorTranslator.FromHtml("#FEF2F2"),
-                HoverState = { FillColor = ColorTranslator.FromHtml("#FEE2E2") },
-                ForeColor = ColorTranslator.FromHtml("#B91C1C"),
-                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
-                Margin = new Padding(0, 4, 0, 4),
+                Size = new Size(135, 32),
+                BorderRadius = 6,
+                FillColor = ColorTranslator.FromHtml("#DC2626"),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             _btnDeleteFeedback.Click += BtnDeleteFeedback_Click;
@@ -1065,60 +1014,20 @@ namespace TourDestination_VisitorFeed_App.Forms
             _txtVisitorName = CreateFormTextBox("Your name (2–100 chars)", 100);
             _txtVisitorName.Text = _currentUser.FullName;
 
-            _chkAnonymous = new Guna2CheckBox
-            {
-                Text = "Post as Anonymous",
-                Dock = DockStyle.Top,
-                Height = 24,
-                ForeColor = ColorTranslator.FromHtml("#475569"),
-                Font = new Font("Segoe UI", 8.5f),
-                CheckedState =
-                {
-                    FillColor = ColorTranslator.FromHtml("#0F766E"),
-                    BorderColor = ColorTranslator.FromHtml("#0F766E")
-                }
-            };
-            _chkAnonymous.CheckedChanged += (_, _) =>
-            {
-                if (_chkAnonymous.Checked)
-                {
-                    _txtVisitorName.Text = $"Anonymous {Random.Shared.Next(100, 999)}";
-                    _txtVisitorName.ReadOnly = true;
-                }
-                else
-                {
-                    _txtVisitorName.ReadOnly = false;
-                    _txtVisitorName.Text = _currentUser.FullName;
-                }
-            };
-
-            var visitorNamePanel = new Panel { Dock = DockStyle.Top, Height = 86, Padding = new Padding(0, 0, 8, 4) };
-            var lblVisitorName = new Label
-            {
-                Text = "Visitor Name *",
-                Dock = DockStyle.Top,
-                Height = 20,
-                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
-                ForeColor = ColorTranslator.FromHtml("#334155")
-            };
-            visitorNamePanel.Controls.Add(_chkAnonymous);
-            visitorNamePanel.Controls.Add(_txtVisitorName);
-            visitorNamePanel.Controls.Add(lblVisitorName);
-
             // Interactive Star Rating Selector
-            var ratingHost = new Panel { Dock = DockStyle.Top, Height = 36, BackColor = Color.Transparent };
+            var ratingHost = new Panel { Dock = DockStyle.Top, Height = 36 };
             for (int i = 0; i < 5; i++)
             {
                 int starValue = i + 1;
-                var starBtn = new Label
+                var starBtn = new Guna2Button
                 {
                     Text = "★",
                     Location = new Point(i * 30, 2),
-                    Size = new Size(28, 30),
-                    TextAlign = ContentAlignment.MiddleCenter,
-                    BackColor = Color.Transparent,
+                    Size = new Size(28, 28),
+                    BorderRadius = 6,
+                    FillColor = Color.Transparent,
                     ForeColor = ColorTranslator.FromHtml("#D97706"),
-                    Font = new Font("Segoe UI Symbol", 15f, FontStyle.Bold),
+                    Font = new Font("Segoe UI", 13f, FontStyle.Bold),
                     Cursor = Cursors.Hand
                 };
                 starBtn.Click += (_, _) => SetSelectedRating(starValue);
@@ -1136,7 +1045,7 @@ namespace TourDestination_VisitorFeed_App.Forms
             ratingHost.Controls.Add(_lblRatingStarsPreview);
             SetSelectedRating(5);
 
-            formGrid.Controls.Add(visitorNamePanel, 0, 1);
+            formGrid.Controls.Add(WrapField("Visitor Name *", _txtVisitorName), 0, 1);
             formGrid.Controls.Add(WrapField("Rating *", ratingHost), 1, 1);
 
             _dtpVisitDate = new Guna2DateTimePicker
@@ -1168,14 +1077,9 @@ namespace TourDestination_VisitorFeed_App.Forms
             formGrid.Controls.Add(WrapField("Visit Type *", _cmbVisitType), 1, 2);
 
             _txtFeedbackTags = CreateFormTextBox("Optional tags (e.g. scenic, sunset, affordable)", 200);
-            _txtFeedbackTags.TextChanged += (_, _) => SyncFeedbackTagButtons();
             var tagsWrapper = WrapField("Tags (comma-separated)", _txtFeedbackTags);
             formGrid.Controls.Add(tagsWrapper, 0, 3);
             formGrid.SetColumnSpan(tagsWrapper, 2);
-
-            var prefixTagsPanel = BuildPrefixTagsPanel();
-            formGrid.Controls.Add(prefixTagsPanel, 0, 4);
-            formGrid.SetColumnSpan(prefixTagsPanel, 2);
 
             _txtFeedbackComment = new Guna2TextBox
             {
@@ -1190,7 +1094,7 @@ namespace TourDestination_VisitorFeed_App.Forms
                 Font = new Font("Segoe UI", 9.5f)
             };
             var commentWrapper = WrapField("Comment *", _txtFeedbackComment, 90);
-            formGrid.Controls.Add(commentWrapper, 0, 5);
+            formGrid.Controls.Add(commentWrapper, 0, 4);
             formGrid.SetColumnSpan(commentWrapper, 2);
 
             var feedbackBtnBar = new FlowLayoutPanel
@@ -1204,10 +1108,9 @@ namespace TourDestination_VisitorFeed_App.Forms
             _btnSubmitFeedback = new Guna2Button
             {
                 Text = "Submit Feedback",
-                Size = new Size(150, 35),
-                BorderRadius = 10,
+                Size = new Size(165, 34),
+                BorderRadius = 7,
                 FillColor = ColorTranslator.FromHtml("#0F766E"),
-                HoverState = { FillColor = ColorTranslator.FromHtml("#115E59") },
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
                 Cursor = Cursors.Hand
@@ -1217,12 +1120,11 @@ namespace TourDestination_VisitorFeed_App.Forms
             _btnCancelFeedbackEdit = new Guna2Button
             {
                 Text = "Cancel Edit",
-                Size = new Size(112, 38),
-                BorderRadius = 10,
+                Size = new Size(110, 34),
+                BorderRadius = 7,
                 BorderThickness = 1,
                 BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
                 FillColor = Color.White,
-                HoverState = { FillColor = ColorTranslator.FromHtml("#F1F5F9") },
                 ForeColor = ColorTranslator.FromHtml("#334155"),
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold),
                 Cursor = Cursors.Hand,
@@ -1231,104 +1133,13 @@ namespace TourDestination_VisitorFeed_App.Forms
             _btnCancelFeedbackEdit.Click += (_, _) => ResetFeedbackForm();
 
             feedbackBtnBar.Controls.AddRange(new Control[] { _btnSubmitFeedback, _btnCancelFeedbackEdit });
-            formGrid.Controls.Add(feedbackBtnBar, 0, 6);
+            formGrid.Controls.Add(feedbackBtnBar, 0, 5);
             formGrid.SetColumnSpan(feedbackBtnBar, 2);
 
             submitCard.Controls.Add(formGrid);
             container.Controls.Add(submitCard, 0, 3);
 
             return container;
-        }
-
-        private Control BuildPrefixTagsPanel()
-        {
-            var panel = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Top,
-                AutoSize = true,
-                FlowDirection = FlowDirection.LeftToRight,
-                WrapContents = true,
-                Padding = new Padding(0, 0, 0, 6)
-            };
-
-            string[] prefixTags =
-            {
-                "Great View", "Well-Maintained", "Peaceful", "Crowded", "Instagrammable",
-                "Budget-Friendly", "Overpriced", "Easy Access", "Difficult Trail",
-                "Family-Friendly", "Kid-Friendly", "Romantic", "Solo-Friendly", "Barkada",
-                "Friendly Staff", "Secure", "Needs Maintenance", "Limited Food"
-            };
-
-            foreach (string tag in prefixTags)
-            {
-                var tagButton = new Guna2Button
-                {
-                    Text = $"+ {tag}",
-                    BorderRadius = 15,
-                    BorderThickness = 1,
-                    BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
-                    FillColor = ColorTranslator.FromHtml("#F8FAFC"),
-                    HoverState =
-                    {
-                        FillColor = ColorTranslator.FromHtml("#CCFBF1"),
-                        ForeColor = ColorTranslator.FromHtml("#0F766E")
-                    },
-                    ForeColor = ColorTranslator.FromHtml("#334155"),
-                    Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
-                    Margin = new Padding(0, 0, 6, 6),
-                    Cursor = Cursors.Hand,
-                    Tag = tag
-                };
-                tagButton.Size = new Size(TextRenderer.MeasureText(tagButton.Text, tagButton.Font).Width + 24, 30);
-                tagButton.Click += (_, _) => ToggleFeedbackTag(tag);
-                _feedbackTagButtons.Add(tagButton);
-                panel.Controls.Add(tagButton);
-            }
-
-            SyncFeedbackTagButtons();
-            return panel;
-        }
-
-        private void ToggleFeedbackTag(string tag)
-        {
-            var existing = Regex.Split(_txtFeedbackTags.Text, ",")
-                .Select(t => t.Trim())
-                .Where(t => !string.IsNullOrWhiteSpace(t))
-                .ToList();
-
-            if (existing.RemoveAll(t => string.Equals(t, tag, StringComparison.OrdinalIgnoreCase)) == 0)
-                existing.Add(tag);
-
-            _txtFeedbackTags.Text = string.Join(", ", existing);
-        }
-
-        private void SyncFeedbackTagButtons()
-        {
-            var selectedTags = Regex.Split(_txtFeedbackTags.Text, ",")
-                .Select(t => t.Trim())
-                .Where(t => !string.IsNullOrWhiteSpace(t))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var button in _feedbackTagButtons)
-            {
-                var tag = (string)button.Tag!;
-                bool selected = selectedTags.Contains(tag);
-                button.Text = $"{(selected ? "✓" : "+")} {tag}";
-                button.Size = new Size(TextRenderer.MeasureText(button.Text, button.Font).Width + 24, button.Height);
-                button.FillColor = selected
-                    ? ColorTranslator.FromHtml("#0F766E")
-                    : ColorTranslator.FromHtml("#F8FAFC");
-                button.BorderColor = selected
-                    ? ColorTranslator.FromHtml("#0F766E")
-                    : ColorTranslator.FromHtml("#CBD5E1");
-                button.ForeColor = selected ? Color.White : ColorTranslator.FromHtml("#334155");
-                button.HoverState.FillColor = selected
-                    ? ColorTranslator.FromHtml("#115E59")
-                    : ColorTranslator.FromHtml("#CCFBF1");
-                button.HoverState.ForeColor = selected
-                    ? Color.White
-                    : ColorTranslator.FromHtml("#0F766E");
-            }
         }
 
         private void SetSelectedRating(int rating)
@@ -1488,7 +1299,6 @@ namespace TourDestination_VisitorFeed_App.Forms
 
             if (_filteredDestinations.Count > 0)
             {
-                _lblNoSearchFound.Visible = false;
                 int rowIndex = previousId.HasValue
                     ? _filteredDestinations.FindIndex(d => d.DestinationId == previousId.Value)
                     : 0;
@@ -1498,7 +1308,6 @@ namespace TourDestination_VisitorFeed_App.Forms
             }
             else
             {
-                _lblNoSearchFound.Visible = true;
                 ClearDestinationEditor();
                 _dgvFeedback.DataSource = null;
                 _lblFeedbackDestHeader.Text = "No destinations match the current filters";
@@ -1575,7 +1384,7 @@ namespace TourDestination_VisitorFeed_App.Forms
             _errorProvider.Clear();
             _editingDestinationId = null;
             _txtDestName.Clear();
-            _cmbDestCategory.SelectedIndex = 0;
+            _cmbDestCategory.SelectedIndex = -1;
             _txtDestLocation.Clear();
             _numEntryFee.Value = 0m;
             _dtpOpenTime.Value = DateTime.Today.AddHours(6);
@@ -1879,8 +1688,6 @@ namespace TourDestination_VisitorFeed_App.Forms
         private void ResetFeedbackForm()
         {
             _editingFeedbackId = null;
-            _chkAnonymous.Checked = false;
-            _txtVisitorName.ReadOnly = false;
             _txtVisitorName.Text = _currentUser.FullName;
             SetSelectedRating(5);
             _dtpVisitDate.Value = DateTime.Today;

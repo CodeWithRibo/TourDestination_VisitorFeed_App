@@ -2,7 +2,6 @@ using Guna.UI2.WinForms;
 using MySqlConnector;
 using TourDestination_VisitorFeed_App.Data.MySql;
 using TourDestination_VisitorFeed_App.Models;
-using TourDestination_VisitorFeed_App.Services;
 
 namespace TourDestination_VisitorFeed_App.Forms
 {
@@ -16,8 +15,8 @@ namespace TourDestination_VisitorFeed_App.Forms
         private Guna2TextBox _txtPassword = null!;
         private Guna2CheckBox _chkShowPassword = null!;
         private Guna2Button _btnLogin = null!;
-        //private Guna2Button _btnFillAdmin = null!;
-        //private Guna2Button _btnFillVisitor = null!;
+        private Guna2Button _btnFillAdmin = null!;
+        private Guna2Button _btnFillVisitor = null!;
         private Label _lblStatus = null!;
 
         public User? AuthenticatedUser { get; private set; }
@@ -25,12 +24,11 @@ namespace TourDestination_VisitorFeed_App.Forms
         public LoginForm()
         {
             InitializeUi();
-            AppIconHelper.ApplyFormIcon(this);
         }
 
         private void InitializeUi()
         {
-            Text = "Sign In Tourist Destination Directory";
+            Text = "Sign In — Tourist Destination Directory";
             ClientSize = new Size(460, 560);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -43,7 +41,7 @@ namespace TourDestination_VisitorFeed_App.Forms
             _card = new Guna2ShadowPanel
             {
                 Size = new Size(390, 490),
-                Location = new Point(35, 32),
+                Location = new Point(35, 35),
                 FillColor = Color.White,
                 Radius = 14,
                 ShadowColor = Color.FromArgb(40, 15, 23, 42),
@@ -51,19 +49,6 @@ namespace TourDestination_VisitorFeed_App.Forms
                 ShadowShift = 4
             };
             Controls.Add(_card);
-
-            var logoImg = AppIconHelper.LoadLogoImage();
-            if (logoImg is not null)
-            {
-                var picLogo = new PictureBox
-                {
-                    Image = logoImg,
-                    SizeMode = PictureBoxSizeMode.Zoom,
-                    Size = new Size(42, 42),
-                    Location = new Point(316, 28)
-                };
-                _card.Controls.Add(picLogo);
-            }
 
             var lblBadge = new Label
             {
@@ -183,70 +168,46 @@ namespace TourDestination_VisitorFeed_App.Forms
                 ForeColor = ColorTranslator.FromHtml("#64748B")
             };
 
-            //_btnFillAdmin = new Guna2Button
-            //{
-            //    Text = "Admin (admin)",
-            //    Location = new Point(30, 426),
-            //    Size = new Size(156, 34),
-            //    BorderRadius = 6,
-            //    BorderThickness = 1,
-            //    BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
-            //    FillColor = ColorTranslator.FromHtml("#F8FAFC"),
-            //    ForeColor = ColorTranslator.FromHtml("#0F172A"),
-            //    Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
-            //    Cursor = Cursors.Hand
-            //};
-            //_btnFillAdmin.Click += (_, _) =>
-            //{
-            //    _txtUsername.Text = "admin";
-            //    _txtPassword.Text = "Admin@123";
-            //    _errorProvider.Clear();
-            //    _lblStatus.Text = string.Empty;
-            //};
-
-            //_btnFillVisitor = new Guna2Button
-            //{
-            //    Text = "Visitor (visitor)",
-            //    Location = new Point(199, 426),
-            //    Size = new Size(156, 34),
-            //    BorderRadius = 6,
-            //    BorderThickness = 1,
-            //    BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
-            //    FillColor = ColorTranslator.FromHtml("#F8FAFC"),
-            //    ForeColor = ColorTranslator.FromHtml("#0F172A"),
-            //    Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
-            //    Cursor = Cursors.Hand
-            //};
-            //_btnFillVisitor.Click += (_, _) =>
-            //{
-            //    _txtUsername.Text = "visitor";
-            //    _txtPassword.Text = "Visitor@123";
-            //    _errorProvider.Clear();
-            //    _lblStatus.Text = string.Empty;
-            //};
-
-            var btnRegisterLink = new Guna2Button
+            _btnFillAdmin = new Guna2Button
             {
-                Text = "Create Visitor Account",
-                Location = new Point(30, 412),
-                Size = new Size(325, 36),
-                BorderRadius = 8,
+                Text = "Admin (admin)",
+                Location = new Point(30, 426),
+                Size = new Size(156, 34),
+                BorderRadius = 6,
                 BorderThickness = 1,
-                BorderColor = ColorTranslator.FromHtml("#0F766E"),
-                FillColor = Color.White,
-                ForeColor = ColorTranslator.FromHtml("#0F766E"),
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
+                FillColor = ColorTranslator.FromHtml("#F8FAFC"),
+                ForeColor = ColorTranslator.FromHtml("#0F172A"),
+                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
-            btnRegisterLink.Click += (_, _) =>
+            _btnFillAdmin.Click += (_, _) =>
             {
-                using var reg = new RegisterForm();
-                if (reg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrEmpty(reg.RegisteredUsername))
-                {
-                    _txtUsername.Text = reg.RegisteredUsername;
-                    _txtPassword.Clear();
-                    _txtPassword.Focus();
-                }
+                _txtUsername.Text = "admin";
+                _txtPassword.Text = "Admin@123";
+                _errorProvider.Clear();
+                _lblStatus.Text = string.Empty;
+            };
+
+            _btnFillVisitor = new Guna2Button
+            {
+                Text = "Visitor (visitor)",
+                Location = new Point(199, 426),
+                Size = new Size(156, 34),
+                BorderRadius = 6,
+                BorderThickness = 1,
+                BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
+                FillColor = ColorTranslator.FromHtml("#F8FAFC"),
+                ForeColor = ColorTranslator.FromHtml("#0F172A"),
+                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            _btnFillVisitor.Click += (_, _) =>
+            {
+                _txtUsername.Text = "visitor";
+                _txtPassword.Text = "Visitor@123";
+                _errorProvider.Clear();
+                _lblStatus.Text = string.Empty;
             };
 
             _card.Controls.AddRange(new Control[]
@@ -255,8 +216,7 @@ namespace TourDestination_VisitorFeed_App.Forms
                 lblUser, _txtUsername,
                 lblPass, _txtPassword,
                 _chkShowPassword, _lblStatus, _btnLogin,
-                //lblQuickFill, _btnFillAdmin, _btnFillVisitor,
-                btnRegisterLink
+                lblQuickFill, _btnFillAdmin, _btnFillVisitor
             });
 
             AcceptButton = _btnLogin;
@@ -335,8 +295,8 @@ namespace TourDestination_VisitorFeed_App.Forms
         private void SetLoading(bool loading)
         {
             _btnLogin.Enabled = !loading;
-            //_btnFillAdmin.Enabled = !loading;
-            //_btnFillVisitor.Enabled = !loading;
+            _btnFillAdmin.Enabled = !loading;
+            _btnFillVisitor.Enabled = !loading;
             _btnLogin.Text = loading ? "Signing in..." : "Sign In";
             Cursor = loading ? Cursors.WaitCursor : Cursors.Default;
         }

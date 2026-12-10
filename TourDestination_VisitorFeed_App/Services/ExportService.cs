@@ -63,7 +63,7 @@ namespace TourDestination_VisitorFeed_App.Services
                             row.ConstantItem(220).AlignRight().Column(right =>
                             {
                                 right.Item().Text($"Destinations: {items.Count}").SemiBold();
-                                right.Item().Text($"Overall Avg Rating: {metrics.OverallAverageRating:F1} / 5 ({metrics.TotalFeedbackCount} reviews)")
+                                right.Item().Text($"Overall Avg Rating: {metrics.OverallAverageRating:F1} ★ ({metrics.TotalFeedbackCount} reviews)")
                                     .FontColor("#D97706").SemiBold();
                             });
                         });
@@ -112,7 +112,7 @@ namespace TourDestination_VisitorFeed_App.Services
                             AddCell(item.Location);
                             AddCell(item.EntryFeeDisplay);
                             AddCell(item.OpeningHours);
-                            AddCell(item.ReviewCount > 0 ? $"{item.AverageRating:F1} / 5" : "—", "#D97706", bold: true);
+                            AddCell(item.ReviewCount > 0 ? $"{item.AverageRating:F1} ★" : "—", "#D97706", bold: true);
                             AddCell(item.ReviewCount.ToString());
                         }
                     });
