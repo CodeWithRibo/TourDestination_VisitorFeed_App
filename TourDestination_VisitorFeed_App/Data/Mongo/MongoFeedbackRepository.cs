@@ -61,6 +61,16 @@ namespace TourDestination_VisitorFeed_App.Data.Mongo
             return result.DeletedCount > 0;
         }
 
+        public async Task<bool> UpdateModerationAsync(string id, string status, string? adminReply)
+        {
+            var update = Builders<VisitorFeedback>.Update
+                .Set(f => f.Status, status)
+                .Set(f => f.AdminReply, string.IsNullOrWhiteSpace(adminReply) ? null : adminReply.Trim());
+
+            var result = await _collection.UpdateOneAsync(f => f.Id == id, update);
+            return result.ModifiedCount > 0 || result.MatchedCount > 0;
+        }
+
         public async Task<long> DeleteByDestinationIdAsync(int destinationId)
         {
             var result = await _collection.DeleteManyAsync(f => f.DestinationId == destinationId);

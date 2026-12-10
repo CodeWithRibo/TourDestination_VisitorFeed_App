@@ -35,7 +35,7 @@ namespace TourDestination_VisitorFeed_App.Forms
 
         private static readonly string[] VisitTypes =
         {
-            "Solo", "Family", "Couple", "Group", "Backpacker"
+            "Solo", "Family", "Couple", "Friends", "Group", "Backpacker", "Budget Trip"
         };
 
         private static readonly string[] AllowedImageExtensions =
@@ -58,6 +58,8 @@ namespace TourDestination_VisitorFeed_App.Forms
         private string? _selectedImagePath;
         private int _selectedRating = 5;
         private bool _isLoading;
+        private bool _hasUnsavedDestChanges;
+        private bool _suppressDirtyTracking;
 
         public bool SignOutRequested { get; private set; }
 
@@ -77,6 +79,7 @@ namespace TourDestination_VisitorFeed_App.Forms
         private Guna2TextBox _txtSearch = null!;
         private Guna2ComboBox _cmbCategoryFilter = null!;
         private Guna2ComboBox _cmbMinRatingFilter = null!;
+        private Guna2ComboBox _cmbBudgetFilter = null!;
         private Guna2Button _btnResetFilters = null!;
         private Guna2Button _btnExportCsv = null!;
         private Guna2Button _btnExportPdf = null!;
@@ -94,6 +97,7 @@ namespace TourDestination_VisitorFeed_App.Forms
         private Guna2Button _btnBrowsePhoto = null!;
         private Guna2Button _btnClearPhoto = null!;
         private Guna2Button _btnOpenMaps = null!;
+        private Guna2Button _btnCopyMapsLink = null!;
         private Label _lblDetailRatingBadge = null!;
 
      
@@ -120,9 +124,15 @@ namespace TourDestination_VisitorFeed_App.Forms
 
         // Visitor Feedback Controls
         private Label _lblFeedbackDestHeader = null!;
+        private Label _lblRatingBreakdown = null!;
+        private Guna2ComboBox _cmbFeedbackRatingFilter = null!;
+        private Guna2ComboBox _cmbFeedbackSort = null!;
         private Guna2DataGridView _dgvFeedback = null!;
         private Guna2Button _btnEditFeedback = null!;
         private Guna2Button _btnDeleteFeedback = null!;
+        private Guna2Button _btnFlagFeedback = null!;
+        private Guna2Button _btnHideFeedback = null!;
+        private Guna2Button _btnReplyFeedback = null!;
         private readonly List<Guna2Button> _feedbackTagButtons = new();
         private Guna2TextBox _txtVisitorName = null!;
         private Guna2CheckBox _chkAnonymous = null!;
@@ -138,6 +148,7 @@ namespace TourDestination_VisitorFeed_App.Forms
         public MainForm(User currentUser)
         {
             _currentUser = currentUser;
+            KeyPreview = true;
             InitializeUi();
             AppIconHelper.ApplyFormIcon(this);
             ApplyRoleBasedAccess();
@@ -149,6 +160,23 @@ namespace TourDestination_VisitorFeed_App.Forms
             };
 
             Shown += async (_, _) => await LoadAllDataAsync();
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.Control && e.KeyCode == Keys.S && _currentUser.IsAdmin && _rightTabs.SelectedIndex == 0)
+            {
+                e.SuppressKeyPress = true;
+                BtnSaveDest_Click(this, EventArgs.Empty);
+            }
+            else if (e.KeyCode == Keys.Escape)
+            {
+                if (_rightTabs.SelectedIndex == 0 && _currentUser.IsAdmin)
+                    ClearDestinationEditor();
+                else if (_rightTabs.SelectedIndex == 1 && !string.IsNullOrEmpty(_editingFeedbackId))
+                    ResetFeedbackForm();
+            }
         }
 
         private void InitializeUi()
@@ -220,6 +248,8 @@ namespace TourDestination_VisitorFeed_App.Forms
             };
             _btnSignOut.Click += (_, _) =>
             {
+                if (!ConfirmDiscardUnsavedChanges())
+                    return;
                 SignOutRequested = true;
                 Close();
             };
@@ -393,11 +423,27 @@ namespace TourDestination_VisitorFeed_App.Forms
             _cmbMinRatingFilter.SelectedIndex = 0;
             _cmbMinRatingFilter.SelectedIndexChanged += (_, _) => ApplyFilters();
 
+            _cmbBudgetFilter = new Guna2ComboBox
+            {
+                Location = new Point(622, 7),
+                Size = new Size(135, 34),
+                BorderRadius = 7,
+                BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = new Font("Segoe UI", 9.5f)
+            };
+            _cmbBudgetFilter.Items.AddRange(new object[]
+            {
+                "All Budgets", "Free Only", "Up to ₱50", "Up to ₱100", "Up to ₱200"
+            });
+            _cmbBudgetFilter.SelectedIndex = 0;
+            _cmbBudgetFilter.SelectedIndexChanged += (_, _) => ApplyFilters();
+
             _btnResetFilters = new Guna2Button
             {
                 Text = "Reset",
-                Location = new Point(622, 7),
-                Size = new Size(80, 34),
+                Location = new Point(767, 7),
+                Size = new Size(76, 34),
                 BorderRadius = 7,
                 BorderThickness = 1,
                 BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
@@ -411,6 +457,7 @@ namespace TourDestination_VisitorFeed_App.Forms
                 _txtSearch.Clear();
                 _cmbCategoryFilter.SelectedIndex = 0;
                 _cmbMinRatingFilter.SelectedIndex = 0;
+                _cmbBudgetFilter.SelectedIndex = 0;
                 ApplyFilters();
             };
 
@@ -455,7 +502,7 @@ namespace TourDestination_VisitorFeed_App.Forms
 
             bar.Controls.AddRange(new Control[]
             {
-                _txtSearch, _cmbCategoryFilter, _cmbMinRatingFilter, _btnResetFilters,
+                _txtSearch, _cmbCategoryFilter, _cmbMinRatingFilter, _cmbBudgetFilter, _btnResetFilters,
                 _btnRefresh, _btnExportCsv, _btnExportPdf
             });
 
@@ -540,6 +587,7 @@ namespace TourDestination_VisitorFeed_App.Forms
                 new DataGridViewTextBoxColumn { DataPropertyName = "Category", HeaderText = "Category", Width = 90 },
                 new DataGridViewTextBoxColumn { DataPropertyName = "Location", HeaderText = "Location", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 100 },
                 new DataGridViewTextBoxColumn { DataPropertyName = "EntryFeeDisplay", HeaderText = "Entry Fee", Width = 86 },
+                new DataGridViewTextBoxColumn { DataPropertyName = "StatusDisplay", HeaderText = "Status", Width = 78 },
                 new DataGridViewTextBoxColumn { DataPropertyName = "RatingDisplay", HeaderText = "Rating", Width = 110 }
             });
             _dgvDestinations.SelectionChanged += DgvDestinations_SelectionChanged;
@@ -638,15 +686,29 @@ namespace TourDestination_VisitorFeed_App.Forms
 
             _btnOpenMaps = new Guna2Button
             {
-                Text = "View on Google Maps",
-                Size = new Size(155, 32),
+                Text = "Google Maps",
+                Size = new Size(118, 32),
                 BorderRadius = 7,
                 FillColor = ColorTranslator.FromHtml("#0F766E"),
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             _btnOpenMaps.Click += BtnOpenMaps_Click;
+
+            _btnCopyMapsLink = new Guna2Button
+            {
+                Text = "Copy Link",
+                Size = new Size(92, 32),
+                BorderRadius = 7,
+                BorderThickness = 1,
+                BorderColor = ColorTranslator.FromHtml("#0F766E"),
+                FillColor = Color.White,
+                ForeColor = ColorTranslator.FromHtml("#0F766E"),
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            _btnCopyMapsLink.Click += BtnCopyMapsLink_Click;
 
             _btnBrowsePhoto = new Guna2Button
             {
@@ -678,7 +740,7 @@ namespace TourDestination_VisitorFeed_App.Forms
                 DrawPlaceholderImage();
             };
 
-            photoBtnBar.Controls.AddRange(new Control[] { _btnOpenMaps, _btnBrowsePhoto, _btnClearPhoto });
+            photoBtnBar.Controls.AddRange(new Control[] { _btnOpenMaps, _btnCopyMapsLink, _btnBrowsePhoto, _btnClearPhoto });
             photoPanel.Controls.AddRange(new Control[] { _picDestination, _lblDetailRatingBadge, photoBtnBar });
             photoPanel.Resize += (_, _) =>
             {
@@ -830,6 +892,14 @@ namespace TourDestination_VisitorFeed_App.Forms
             };
             _btnSaveDest.Click += BtnSaveDest_Click;
 
+            _txtDestName.TextChanged += (_, _) => MarkDestinationDirty();
+            _cmbDestCategory.SelectedIndexChanged += (_, _) => MarkDestinationDirty();
+            _txtDestLocation.TextChanged += (_, _) => MarkDestinationDirty();
+            _numEntryFee.ValueChanged += (_, _) => MarkDestinationDirty();
+            _dtpOpenTime.ValueChanged += (_, _) => MarkDestinationDirty();
+            _dtpCloseTime.ValueChanged += (_, _) => MarkDestinationDirty();
+            _txtDescription.TextChanged += (_, _) => MarkDestinationDirty();
+
             _btnDeleteDest = new Guna2Button
             {
                 Text = "Delete",
@@ -958,10 +1028,59 @@ namespace TourDestination_VisitorFeed_App.Forms
                 Text = "Select a destination to view or submit feedback",
                 Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
                 ForeColor = ColorTranslator.FromHtml("#0F172A"),
-                Dock = DockStyle.Fill,
+                Dock = DockStyle.Top,
+                Height = 24,
                 TextAlign = ContentAlignment.MiddleLeft
             };
-            container.Controls.Add(_lblFeedbackDestHeader, 0, 0);
+
+            var feedbackFilterBar = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 32,
+                FlowDirection = FlowDirection.LeftToRight,
+                Padding = new Padding(0, 2, 0, 0)
+            };
+
+            _lblRatingBreakdown = new Label
+            {
+                Text = "No reviews yet",
+                AutoSize = true,
+                Font = new Font("Segoe UI", 8.3f, FontStyle.Bold),
+                ForeColor = ColorTranslator.FromHtml("#D97706"),
+                Margin = new Padding(0, 6, 10, 0)
+            };
+
+            _cmbFeedbackRatingFilter = new Guna2ComboBox
+            {
+                Size = new Size(105, 26),
+                BorderRadius = 6,
+                BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = new Font("Segoe UI", 8.3f)
+            };
+            _cmbFeedbackRatingFilter.Items.AddRange(new object[] { "All Stars", "5 Stars", "4 Stars", "3 Stars", "2 Stars", "1 Star" });
+            _cmbFeedbackRatingFilter.SelectedIndex = 0;
+            _cmbFeedbackRatingFilter.SelectedIndexChanged += (_, _) => ApplyFeedbackFilters();
+
+            _cmbFeedbackSort = new Guna2ComboBox
+            {
+                Size = new Size(115, 26),
+                BorderRadius = 6,
+                BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = new Font("Segoe UI", 8.3f)
+            };
+            _cmbFeedbackSort.Items.AddRange(new object[] { "Newest", "Highest Rated", "Lowest Rated" });
+            _cmbFeedbackSort.SelectedIndex = 0;
+            _cmbFeedbackSort.SelectedIndexChanged += (_, _) => ApplyFeedbackFilters();
+
+            feedbackFilterBar.Controls.AddRange(new Control[] { _lblRatingBreakdown, _cmbFeedbackRatingFilter, _cmbFeedbackSort });
+
+            var feedbackHeaderHost = new Panel { Dock = DockStyle.Fill };
+            feedbackHeaderHost.Controls.Add(feedbackFilterBar);
+            feedbackHeaderHost.Controls.Add(_lblFeedbackDestHeader);
+            container.RowStyles[0] = new RowStyle(SizeType.Absolute, 60);
+            container.Controls.Add(feedbackHeaderHost, 0, 0);
 
             _dgvFeedback = new Guna2DataGridView
             {
@@ -981,11 +1100,12 @@ namespace TourDestination_VisitorFeed_App.Forms
             StyleGrid(_dgvFeedback);
             _dgvFeedback.Columns.AddRange(new DataGridViewColumn[]
             {
-                new DataGridViewTextBoxColumn { DataPropertyName = "VisitorName", HeaderText = "Visitor", Width = 105 },
-                new DataGridViewTextBoxColumn { DataPropertyName = "Rating", HeaderText = "★", Width = 38 },
-                new DataGridViewTextBoxColumn { DataPropertyName = "VisitType", HeaderText = "Type", Width = 78 },
+                new DataGridViewTextBoxColumn { DataPropertyName = "VisitorName", HeaderText = "Visitor", Width = 95 },
+                new DataGridViewTextBoxColumn { DataPropertyName = "Rating", HeaderText = "★", Width = 34 },
+                new DataGridViewTextBoxColumn { DataPropertyName = "VisitType", HeaderText = "Type", Width = 72 },
                 new DataGridViewTextBoxColumn { DataPropertyName = "Comment", HeaderText = "Comment", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill },
-                new DataGridViewTextBoxColumn { DataPropertyName = "FormattedTags", HeaderText = "Tags", Width = 100 }
+                new DataGridViewTextBoxColumn { Name = "Status", DataPropertyName = "Status", HeaderText = "Status", Width = 64 },
+                new DataGridViewTextBoxColumn { DataPropertyName = "AdminReply", HeaderText = "Admin Reply", Width = 100 }
             });
             _dgvFeedback.SelectionChanged += (_, _) => UpdateFeedbackActionButtons();
             container.Controls.Add(_dgvFeedback, 0, 1);
@@ -1027,7 +1147,49 @@ namespace TourDestination_VisitorFeed_App.Forms
             };
             _btnDeleteFeedback.Click += BtnDeleteFeedback_Click;
 
-            modBar.Controls.AddRange(new Control[] { _btnEditFeedback, _btnDeleteFeedback });
+            _btnFlagFeedback = new Guna2Button
+            {
+                Text = "Flag",
+                Size = new Size(70, 34),
+                BorderRadius = 8,
+                FillColor = ColorTranslator.FromHtml("#D97706"),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
+                Margin = new Padding(8, 0, 0, 6),
+                Cursor = Cursors.Hand
+            };
+            _btnFlagFeedback.Click += async (_, _) => await ModerateSelectedFeedbackAsync("Flagged");
+
+            _btnHideFeedback = new Guna2Button
+            {
+                Text = "Hide/Show",
+                Size = new Size(92, 34),
+                BorderRadius = 8,
+                FillColor = ColorTranslator.FromHtml("#475569"),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
+                Margin = new Padding(6, 0, 0, 6),
+                Cursor = Cursors.Hand
+            };
+            _btnHideFeedback.Click += async (_, _) => await ToggleHideSelectedFeedbackAsync();
+
+            _btnReplyFeedback = new Guna2Button
+            {
+                Text = "Reply",
+                Size = new Size(76, 34),
+                BorderRadius = 8,
+                FillColor = ColorTranslator.FromHtml("#0F766E"),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
+                Margin = new Padding(6, 0, 0, 6),
+                Cursor = Cursors.Hand
+            };
+            _btnReplyFeedback.Click += BtnReplyFeedback_Click;
+
+            modBar.Controls.AddRange(new Control[]
+            {
+                _btnEditFeedback, _btnDeleteFeedback, _btnFlagFeedback, _btnHideFeedback, _btnReplyFeedback
+            });
             container.Controls.Add(modBar, 0, 2);
 
             // Submit / Update Feedback Form
@@ -1406,6 +1568,11 @@ namespace TourDestination_VisitorFeed_App.Forms
             _btnClearPhoto.Visible = isAdmin;
             _btnExportCsv.Visible = isAdmin;
             _btnExportPdf.Visible = isAdmin;
+            _btnFlagFeedback.Visible = isAdmin;
+            _btnHideFeedback.Visible = isAdmin;
+            _btnReplyFeedback.Visible = isAdmin;
+            if (_dgvFeedback.Columns["Status"] is not null)
+                _dgvFeedback.Columns["Status"].Visible = isAdmin;
         }
 
         private async Task LoadAllDataAsync()
@@ -1419,8 +1586,11 @@ namespace TourDestination_VisitorFeed_App.Forms
                 var destinations = await _destinationRepo.GetAllActiveAsync();
                 await _feedbackRepo.SeedSampleFeedbackIfEmptyAsync(destinations);
                 var allFeedback = await _feedbackRepo.GetAllAsync();
+                var visibleFeedback = _currentUser.IsAdmin
+                    ? allFeedback
+                    : allFeedback.Where(f => string.Equals(f.Status, "Visible", StringComparison.OrdinalIgnoreCase)).ToList();
 
-                (_allDestinations, _currentMetrics) = RatingService.Combine(destinations, allFeedback);
+                (_allDestinations, _currentMetrics) = RatingService.Combine(destinations, visibleFeedback);
                 UpdateKpiCards();
                 ApplyFilters();
 
@@ -1466,6 +1636,15 @@ namespace TourDestination_VisitorFeed_App.Forms
                 _ => 0.0
             };
 
+            decimal? maxBudget = _cmbBudgetFilter.SelectedIndex switch
+            {
+                1 => 0m,
+                2 => 50m,
+                3 => 100m,
+                4 => 200m,
+                _ => null
+            };
+
             _filteredDestinations = _allDestinations.Where(d =>
             {
                 bool matchesQuery = string.IsNullOrEmpty(query) ||
@@ -1478,7 +1657,9 @@ namespace TourDestination_VisitorFeed_App.Forms
 
                 bool matchesRating = minRating <= 0.0 || d.AverageRating >= minRating;
 
-                return matchesQuery && matchesCategory && matchesRating;
+                bool matchesBudget = !maxBudget.HasValue || d.EntryFee <= maxBudget.Value;
+
+                return matchesQuery && matchesCategory && matchesRating && matchesBudget;
             }).ToList();
 
             int? previousId = GetSelectedDestination()?.DestinationId;
@@ -1518,19 +1699,24 @@ namespace TourDestination_VisitorFeed_App.Forms
             if (selected is null)
                 return;
 
+            if (_editingDestinationId != selected.DestinationId && !ConfirmDiscardUnsavedChanges())
+                return;
+
             PopulateDestinationEditor(selected);
             await LoadFeedbackForDestinationAsync(selected);
         }
 
         private void PopulateDestinationEditor(DestinationDisplayItem item)
         {
+            _suppressDirtyTracking = true;
             _errorProvider.Clear();
             _editingDestinationId = item.DestinationId;
             _selectedImagePath = item.ImagePath;
 
+            string openBadge = item.IsOpenNow() ? "Open Now" : "Closed";
             _lblDetailRatingBadge.Text = item.ReviewCount > 0
-                ? $"{item.AverageRating:F1} ★  ({item.ReviewCount} reviews)"
-                : "No reviews yet";
+                ? $"{item.AverageRating:F1} ★ ({item.ReviewCount} reviews) • {openBadge}"
+                : $"No reviews yet • {openBadge}";
             LoadImageSafely(item.ImagePath);
 
             // Admin fields
@@ -1547,10 +1733,12 @@ namespace TourDestination_VisitorFeed_App.Forms
             _lblViewCategory.Text = item.Category.ToUpperInvariant();
             _lblViewLocation.Text = $"Location: {item.Location}";
             _lblViewFee.Text = $"Entry Fee: {item.EntryFeeDisplay}";
-            _lblViewHours.Text = $"Operating Hours: {item.OpeningHours}";
+            _lblViewHours.Text = $"Operating Hours: {item.OpeningHours} ({(item.IsOpenNow() ? "Open Now" : "Closed")})";
             _lblViewDescription.Text = string.IsNullOrWhiteSpace(item.Description)
                 ? "No description provided."
                 : item.Description;
+            _hasUnsavedDestChanges = false;
+            _suppressDirtyTracking = false;
         }
 
         private void ParseOperatingHours(string hours)
@@ -1572,6 +1760,7 @@ namespace TourDestination_VisitorFeed_App.Forms
 
         private void ClearDestinationEditor()
         {
+            _suppressDirtyTracking = true;
             _errorProvider.Clear();
             _editingDestinationId = null;
             _txtDestName.Clear();
@@ -1584,6 +1773,55 @@ namespace TourDestination_VisitorFeed_App.Forms
             _selectedImagePath = null;
             _lblDetailRatingBadge.Text = "New Destination";
             DrawPlaceholderImage();
+            _hasUnsavedDestChanges = false;
+            _suppressDirtyTracking = false;
+        }
+
+        private void MarkDestinationDirty()
+        {
+            if (!_suppressDirtyTracking && _currentUser.IsAdmin)
+                _hasUnsavedDestChanges = true;
+        }
+
+        private bool ConfirmDiscardUnsavedChanges()
+        {
+            if (!_hasUnsavedDestChanges || !_currentUser.IsAdmin)
+                return true;
+
+            if (ConfirmGunaDialog("Unsaved Changes",
+                "You have unsaved changes in Destination Details. Discard them?"))
+            {
+                _hasUnsavedDestChanges = false;
+                return true;
+            }
+            return false;
+        }
+
+        private string BuildGoogleMapsUrl()
+        {
+            string name = _currentUser.IsAdmin ? _txtDestName.Text.Trim() : _lblViewName.Text.Trim();
+            string location = _currentUser.IsAdmin
+                ? _txtDestLocation.Text.Trim()
+                : GetSelectedDestination()?.Location ?? string.Empty;
+
+            string query = $"{name} {location}".Trim();
+            if (string.IsNullOrWhiteSpace(query) || query == "Select a destination")
+                return string.Empty;
+
+            return $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(query)}";
+        }
+
+        private void BtnCopyMapsLink_Click(object? sender, EventArgs e)
+        {
+            string url = BuildGoogleMapsUrl();
+            if (string.IsNullOrEmpty(url))
+            {
+                ToastForm.ShowToast("Google Maps", "Select or enter a destination and location first.", ToastType.Warning);
+                return;
+            }
+
+            Clipboard.SetText(url);
+            ToastForm.ShowToast("Link Copied", "Google Maps link copied to clipboard.", ToastType.Success);
         }
 
         private void BtnOpenMaps_Click(object? sender, EventArgs e)
@@ -1609,17 +1847,122 @@ namespace TourDestination_VisitorFeed_App.Forms
             _lblFeedbackDestHeader.Text = $"Reviews for {destination.Name} ({destination.RatingDisplay})";
             try
             {
-                _currentDestinationFeedback = await _feedbackRepo.GetByDestinationIdAsync(destination.DestinationId);
-                _dgvFeedback.DataSource = null;
-                _dgvFeedback.DataSource = _currentDestinationFeedback;
-                UpdateFeedbackActionButtons();
+                var all = await _feedbackRepo.GetByDestinationIdAsync(destination.DestinationId);
+                _currentDestinationFeedback = _currentUser.IsAdmin
+                    ? all
+                    : all.Where(f => string.Equals(f.Status, "Visible", StringComparison.OrdinalIgnoreCase)).ToList();
+
+                int[] counts = new int[6];
+                foreach (var f in _currentDestinationFeedback)
+                    counts[Math.Clamp(f.Rating, 1, 5)]++;
+
+                _lblRatingBreakdown.Text = _currentDestinationFeedback.Count > 0
+                    ? $"5★:{counts[5]}  4★:{counts[4]}  3★:{counts[3]}  2★:{counts[2]}  1★:{counts[1]}"
+                    : "No reviews yet";
+
+                ApplyFeedbackFilters();
             }
             catch (Exception ex)
             {
                 _currentDestinationFeedback = new List<VisitorFeedback>();
                 _dgvFeedback.DataSource = null;
+                _lblRatingBreakdown.Text = "Unavailable";
                 _lblFeedbackDestHeader.Text = $"Unable to load reviews for {destination.Name}: {ex.Message}";
             }
+        }
+
+        private void ApplyFeedbackFilters()
+        {
+            int? starFilter = _cmbFeedbackRatingFilter.SelectedIndex switch
+            {
+                1 => 5,
+                2 => 4,
+                3 => 3,
+                4 => 2,
+                5 => 1,
+                _ => null
+            };
+
+            IEnumerable<VisitorFeedback> query = _currentDestinationFeedback;
+            if (starFilter.HasValue)
+                query = query.Where(f => f.Rating == starFilter.Value);
+
+            query = _cmbFeedbackSort.SelectedIndex switch
+            {
+                1 => query.OrderByDescending(f => f.Rating).ThenByDescending(f => f.CreatedAt),
+                2 => query.OrderBy(f => f.Rating).ThenByDescending(f => f.CreatedAt),
+                _ => query.OrderByDescending(f => f.CreatedAt)
+            };
+
+            _dgvFeedback.DataSource = null;
+            _dgvFeedback.DataSource = query.ToList();
+            UpdateFeedbackActionButtons();
+        }
+
+        private async Task ModerateSelectedFeedbackAsync(string newStatus)
+        {
+            if (!_currentUser.IsAdmin || _dgvFeedback.SelectedRows.Count == 0 ||
+                _dgvFeedback.SelectedRows[0].DataBoundItem is not VisitorFeedback feedback ||
+                string.IsNullOrEmpty(feedback.Id))
+                return;
+
+            await _feedbackRepo.UpdateModerationAsync(feedback.Id, newStatus, feedback.AdminReply);
+            var selected = GetSelectedDestination();
+            if (selected is not null)
+                await LoadFeedbackForDestinationAsync(selected);
+            ToastForm.ShowToast("Moderation Updated", $"Review marked as {newStatus}.", ToastType.Info);
+        }
+
+        private async Task ToggleHideSelectedFeedbackAsync()
+        {
+            if (!_currentUser.IsAdmin || _dgvFeedback.SelectedRows.Count == 0 ||
+                _dgvFeedback.SelectedRows[0].DataBoundItem is not VisitorFeedback feedback ||
+                string.IsNullOrEmpty(feedback.Id))
+                return;
+
+            string nextStatus = string.Equals(feedback.Status, "Hidden", StringComparison.OrdinalIgnoreCase)
+                ? "Visible"
+                : "Hidden";
+            await ModerateSelectedFeedbackAsync(nextStatus);
+        }
+
+        private async void BtnReplyFeedback_Click(object? sender, EventArgs e)
+        {
+            if (!_currentUser.IsAdmin || _dgvFeedback.SelectedRows.Count == 0 ||
+                _dgvFeedback.SelectedRows[0].DataBoundItem is not VisitorFeedback feedback ||
+                string.IsNullOrEmpty(feedback.Id))
+                return;
+
+            string? reply = PromptInput("Admin Reply", "Enter response to this visitor review:", feedback.AdminReply ?? string.Empty);
+            if (reply is null)
+                return;
+
+            await _feedbackRepo.UpdateModerationAsync(feedback.Id, feedback.Status, reply);
+            var selected = GetSelectedDestination();
+            if (selected is not null)
+                await LoadFeedbackForDestinationAsync(selected);
+            ToastForm.ShowToast("Reply Saved", "Admin response updated.", ToastType.Success);
+        }
+
+        private static string? PromptInput(string title, string prompt, string defaultValue)
+        {
+            using var form = new Form
+            {
+                Text = title,
+                Size = new Size(420, 180),
+                StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MaximizeBox = false,
+                MinimizeBox = false
+            };
+            var lbl = new Label { Text = prompt, Location = new Point(14, 14), AutoSize = true };
+            var txt = new TextBox { Text = defaultValue, Location = new Point(14, 40), Width = 374 };
+            var ok = new Button { Text = "Save", DialogResult = DialogResult.OK, Location = new Point(228, 86), Width = 75 };
+            var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Location = new Point(313, 86), Width = 75 };
+            form.Controls.AddRange(new Control[] { lbl, txt, ok, cancel });
+            form.AcceptButton = ok;
+            form.CancelButton = cancel;
+            return form.ShowDialog() == DialogResult.OK ? txt.Text : null;
         }
 
         private void UpdateFeedbackActionButtons()
@@ -1721,9 +2064,9 @@ namespace TourDestination_VisitorFeed_App.Forms
             bool valid = true;
 
             string name = _txtDestName.Text.Trim();
-            if (name.Length < 2 || name.Length > 120)
+            if (name.Length < 2 || name.Length > 120 || IsLikelyGibberish(name))
             {
-                _errorProvider.SetError(_txtDestName, "Name is required (2–120 characters).");
+                _errorProvider.SetError(_txtDestName, "Enter a valid destination name (2–120 characters, no placeholder/gibberish).");
                 valid = false;
             }
 
@@ -1735,9 +2078,15 @@ namespace TourDestination_VisitorFeed_App.Forms
             }
 
             string location = _txtDestLocation.Text.Trim();
-            if (location.Length < 2 || location.Length > 150)
+            if (location.Length < 2 || location.Length > 150 || IsLikelyGibberish(location))
             {
-                _errorProvider.SetError(_txtDestLocation, "Location is required (2–150 characters).");
+                _errorProvider.SetError(_txtDestLocation, "Enter a valid location (2–150 characters, no placeholder/gibberish).");
+                valid = false;
+            }
+
+            if (_dtpCloseTime.Value.TimeOfDay <= _dtpOpenTime.Value.TimeOfDay)
+            {
+                _errorProvider.SetError(_dtpCloseTime, "Closing time must be later than opening time.");
                 valid = false;
             }
 
@@ -1764,6 +2113,15 @@ namespace TourDestination_VisitorFeed_App.Forms
             }
 
             return valid;
+        }
+
+        private static bool IsLikelyGibberish(string text)
+        {
+            if (Regex.IsMatch(text, @"(.)\1{3,}", RegexOptions.IgnoreCase))
+                return true;
+
+            string lower = text.ToLowerInvariant();
+            return (lower.Contains("asd") || lower.Contains("qwe") || lower.Contains("zxc")) && !text.Contains(' ');
         }
 
         private async void BtnSaveDest_Click(object? sender, EventArgs e)
@@ -2027,6 +2385,10 @@ namespace TourDestination_VisitorFeed_App.Forms
             if (!_currentUser.IsAdmin)
                 return;
 
+            bool exportFiltered = ConfirmGunaDialog("Export Scope",
+                "Export currently filtered destinations?\n(Click Yes for Filtered, No for All Destinations)");
+            var rows = exportFiltered ? _filteredDestinations : _allDestinations;
+
             using var sfd = new SaveFileDialog
             {
                 Title = "Export Destinations & Ratings to CSV",
@@ -2039,7 +2401,7 @@ namespace TourDestination_VisitorFeed_App.Forms
 
             try
             {
-                await ExportService.ExportToCsvAsync(sfd.FileName, _filteredDestinations);
+                await ExportService.ExportToCsvAsync(sfd.FileName, rows);
                 ToastForm.ShowToast("CSV Exported", Path.GetFileName(sfd.FileName), ToastType.Success);
             }
             catch (Exception ex)
@@ -2053,6 +2415,13 @@ namespace TourDestination_VisitorFeed_App.Forms
             if (!_currentUser.IsAdmin)
                 return;
 
+            bool exportFiltered = ConfirmGunaDialog("Export Scope",
+                "Export currently filtered destinations?\n(Click Yes for Filtered, No for All Destinations)");
+            var rows = exportFiltered ? _filteredDestinations : _allDestinations;
+            string filterSummary = exportFiltered
+                ? $"{_cmbCategoryFilter.SelectedItem}, {_cmbMinRatingFilter.SelectedItem}, {_cmbBudgetFilter.SelectedItem}"
+                : "All Destinations";
+
             using var sfd = new SaveFileDialog
             {
                 Title = "Export Destinations & Ratings to PDF",
@@ -2065,7 +2434,7 @@ namespace TourDestination_VisitorFeed_App.Forms
 
             try
             {
-                ExportService.ExportToPdf(sfd.FileName, _filteredDestinations, _currentMetrics);
+                ExportService.ExportToPdf(sfd.FileName, rows, _currentMetrics, filterSummary);
                 ToastForm.ShowToast("PDF Exported", Path.GetFileName(sfd.FileName), ToastType.Success);
             }
             catch (Exception ex)

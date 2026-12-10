@@ -20,6 +20,28 @@ namespace TourDestination_VisitorFeed_App.Models
 
         public string EntryFeeDisplay => EntryFee <= 0m ? "Free" : $"₱{EntryFee:N2}";
         public string RatingDisplay => ReviewCount > 0 ? $"{AverageRating:F1} ★ ({ReviewCount})" : "No reviews";
+        public string StatusDisplay => IsOpenNow() ? "Open Now" : "Closed";
+
+        public bool IsOpenNow()
+        {
+            if (string.IsNullOrWhiteSpace(OpeningHours))
+                return false;
+
+            var parts = OpeningHours.Split('-', StringSplitOptions.TrimEntries);
+            if (parts.Length != 2)
+                return false;
+
+            if (!DateTime.TryParse(parts[0], System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out var open) ||
+                !DateTime.TryParse(parts[1], System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out var close))
+            {
+                return false;
+            }
+
+            var now = DateTime.Now.TimeOfDay;
+            return now >= open.TimeOfDay && now <= close.TimeOfDay;
+        }
     }
 
     public sealed class DashboardMetrics

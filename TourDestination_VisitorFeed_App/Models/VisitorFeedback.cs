@@ -34,6 +34,10 @@ namespace TourDestination_VisitorFeed_App.Models
         [BsonDateTimeOptions(Kind = DateTimeKind.Utc)]
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+        public string Status { get; set; } = "Visible";
+
+        public string? AdminReply { get; set; }
+
         [BsonIgnore]
         public string FormattedTags =>
             Tags is { Count: > 0 } ? string.Join(", ", Tags) : "—";
