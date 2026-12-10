@@ -14,6 +14,7 @@ namespace TourDestination_VisitorFeed_App.Models
         public string FullName { get; set; } = string.Empty;
         public UserRole Role { get; set; } = UserRole.Visitor;
         public DateTime CreatedAt { get; set; }
+        public string? ContactNumber { get; set; }
 
         public bool IsAdmin => Role == UserRole.Admin;
     }
