@@ -29,6 +29,7 @@ namespace TourDestination_VisitorFeed_App.Data.MySql
                     `Username` VARCHAR(50) NOT NULL,
                     `PasswordHash` VARCHAR(255) NOT NULL,
                     `FullName` VARCHAR(100) NOT NULL,
+                    `ContactNumber` VARCHAR(30) NULL,
                     `Role` ENUM('Admin', 'Visitor') NOT NULL DEFAULT 'Visitor',
                     `CreatedAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     PRIMARY KEY (`UserId`),

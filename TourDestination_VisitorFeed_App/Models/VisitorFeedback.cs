@@ -3,10 +3,7 @@ using MongoDB.Bson.Serialization.Attributes;
 
 namespace TourDestination_VisitorFeed_App.Models
 {
-    /// <summary>
-    /// Flexible MongoDB document representing visitor feedback for a destination.
-    /// Extra/legacy fields are ignored gracefully during deserialization.
-    /// </summary>
+
     [BsonIgnoreExtraElements]
     public sealed class VisitorFeedback
     {
