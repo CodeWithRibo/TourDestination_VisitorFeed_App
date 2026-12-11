@@ -58,7 +58,7 @@ namespace TourDestination_VisitorFeed_App.Services
                             {
                                 left.Item().Text("Tourist Destination Directory & Visitor Feedback")
                                     .FontSize(17).Bold().FontColor("#0F766E");
-                                left.Item().Text($"Generated on {DateTime.Now:MMMM dd, yyyy hh:mm tt}  |  Filter: {filterSummary}")
+                                left.Item().Text($"Generated on {PhilippineTimeHelper.Now:MMM dd, yyyy hh:mm tt 'PHT'}  |  Filter: {filterSummary}")
                                     .FontSize(9).FontColor("#64748B");
                             });
                             row.ConstantItem(220).AlignRight().Column(right =>

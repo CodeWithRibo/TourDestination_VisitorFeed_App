@@ -28,6 +28,7 @@ namespace TourDestination_VisitorFeed_App.Services
                     Location = d.Location,
                     EntryFee = d.EntryFee,
                     OpeningHours = d.OpeningHours,
+                    OperatingDays = d.OperatingDays,
                     Description = d.Description,
                     ImagePath = d.ImagePath,
                     AverageRating = stats.Count > 0 ? stats.Average : 0.0,

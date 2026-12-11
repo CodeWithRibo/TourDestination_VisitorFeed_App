@@ -61,6 +61,7 @@ namespace TourDestination_VisitorFeed_App.Forms
         private bool _isLoading;
         private bool _hasUnsavedDestChanges;
         private bool _suppressDirtyTracking;
+        private Image? _noPhotosThumb;
 
         public bool SignOutRequested { get; private set; }
 
@@ -99,6 +100,7 @@ namespace TourDestination_VisitorFeed_App.Forms
         private Guna2Button _btnClearPhoto = null!;
         private Guna2Button _btnOpenMaps = null!;
         private Guna2Button _btnCopyMapsLink = null!;
+        private Guna2Button _btnWriteReview = null!;
         private Label _lblDetailRatingBadge = null!;
 
      
@@ -118,6 +120,7 @@ namespace TourDestination_VisitorFeed_App.Forms
         private Guna2ShadowPanel _visitorDetailCard = null!;
         private Label _lblViewName = null!;
         private Label _lblViewCategory = null!;
+        private Label _lblViewStatusPill = null!;
         private Label _lblViewLocation = null!;
         private Label _lblViewFee = null!;
         private Label _lblViewHours = null!;
@@ -129,13 +132,18 @@ namespace TourDestination_VisitorFeed_App.Forms
         private Guna2ComboBox _cmbFeedbackRatingFilter = null!;
         private Guna2ComboBox _cmbFeedbackSort = null!;
         private Guna2DataGridView _dgvFeedback = null!;
+        private Guna2Panel _feedbackDetailCard = null!;
+        private Label _lblPreviewComment = null!;
+        private Label _lblPreviewReplyBadge = null!;
+        private Label _lblPreviewReply = null!;
+        private Guna2PictureBox _picPreviewPhoto = null!;
+        private string? _previewPhotoPath;
+        private string? _previewPhotoVisitor;
         private Guna2Button _btnEditFeedback = null!;
         private Guna2Button _btnDeleteFeedback = null!;
         private Guna2Button _btnFlagFeedback = null!;
         private Guna2Button _btnHideFeedback = null!;
         private Guna2Button _btnReplyFeedback = null!;
-        private Guna2PictureBox _picSelectedFeedbackImage = null!;
-        private Label _lblSelectedFeedbackImage = null!;
         private readonly List<Guna2Button> _feedbackTagButtons = new();
         private Guna2TextBox _txtVisitorName = null!;
         private Guna2CheckBox _chkAnonymous = null!;
@@ -577,26 +585,30 @@ namespace TourDestination_VisitorFeed_App.Forms
                 AllowUserToDeleteRows = false,
                 AllowUserToResizeRows = false,
                 AutoGenerateColumns = false,
+                EnableHeadersVisualStyles = false,
+                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
                 SelectionMode = DataGridViewSelectionMode.FullRowSelect,
                 MultiSelect = false,
                 RowHeadersVisible = false,
                 BackgroundColor = Color.White,
                 BorderStyle = BorderStyle.None,
                 GridColor = ColorTranslator.FromHtml("#E2E8F0"),
-                RowTemplate = { Height = 38 }
+                RowTemplate = { Height = 44 }
             };
             StyleGrid(_dgvDestinations);
 
             _dgvDestinations.Columns.AddRange(new DataGridViewColumn[]
             {
-                new DataGridViewTextBoxColumn { DataPropertyName = "Name", HeaderText = "Destination", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 120 },
-                new DataGridViewTextBoxColumn { DataPropertyName = "Category", HeaderText = "Category", Width = 90 },
-                new DataGridViewTextBoxColumn { DataPropertyName = "Location", HeaderText = "Location", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 100 },
-                new DataGridViewTextBoxColumn { DataPropertyName = "EntryFeeDisplay", HeaderText = "Entry Fee", Width = 86 },
-                new DataGridViewTextBoxColumn { DataPropertyName = "StatusDisplay", HeaderText = "Status", Width = 78 },
-                new DataGridViewTextBoxColumn { DataPropertyName = "RatingDisplay", HeaderText = "Rating", Width = 110 }
+                new DataGridViewTextBoxColumn { Name = "Destination", DataPropertyName = "Name", HeaderText = "Destination", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 120 },
+                new DataGridViewTextBoxColumn { Name = "Category", DataPropertyName = "Category", HeaderText = "Category", Width = 112 },
+                new DataGridViewTextBoxColumn { Name = "Location", DataPropertyName = "Location", HeaderText = "Location", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 100 },
+                new DataGridViewTextBoxColumn { Name = "EntryFee", DataPropertyName = "EntryFeeDisplay", HeaderText = "Entry Fee", Width = 88 },
+                new DataGridViewTextBoxColumn { Name = "Status", DataPropertyName = "StatusDisplay", HeaderText = "Status", Width = 104 },
+                new DataGridViewTextBoxColumn { Name = "Rating", DataPropertyName = "RatingDisplay", HeaderText = "Rating", Width = 112 }
             });
             _dgvDestinations.SelectionChanged += DgvDestinations_SelectionChanged;
+            _dgvDestinations.CellFormatting += DgvDestinations_CellFormatting;
+            _dgvDestinations.CellPainting += DgvDestinations_CellPainting;
 
             _lblNoSearchFound = new Label
             {
@@ -663,81 +675,122 @@ namespace TourDestination_VisitorFeed_App.Forms
                 Padding = new Padding(4)
             };
 
-            // Centered Large Photo + Rating + Action Buttons Below
-            var photoPanel = new Panel { Dock = DockStyle.Top, Height = 320, Padding = new Padding(0, 4, 0, 8) };
+            // Full-Width Hero Image Header + Rating & Action Bar Below
+            var photoPanel = new Panel { Dock = DockStyle.Top, Height = 328, Padding = new Padding(0, 4, 0, 8) };
+            var heroFrame = new Guna2Panel
+            {
+                Location = new Point(0, 4),
+                Size = new Size(440, 224),
+                BorderRadius = 12,
+                BorderThickness = 1,
+                BorderColor = ColorTranslator.FromHtml("#E2E8F0"),
+                FillColor = ColorTranslator.FromHtml("#F8FAFC"),
+                Padding = new Padding(1)
+            };
+
             _picDestination = new Guna2PictureBox
             {
-                Size = new Size(430, 230),
+                Dock = DockStyle.Fill,
                 SizeMode = PictureBoxSizeMode.Zoom,
-                BorderRadius = 10,
-                FillColor = ColorTranslator.FromHtml("#F1F5F9")
+                BorderRadius = 11,
+                FillColor = ColorTranslator.FromHtml("#F8FAFC")
             };
+            heroFrame.Controls.Add(_picDestination);
             DrawPlaceholderImage();
 
             _lblDetailRatingBadge = new Label
             {
                 Text = "Select a destination",
-                Size = new Size(360, 24),
-                TextAlign = ContentAlignment.MiddleCenter,
-                Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
-                ForeColor = ColorTranslator.FromHtml("#D97706")
+                AutoSize = true,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Font = new Font("Segoe UI", 10f, FontStyle.Bold),
+                ForeColor = ColorTranslator.FromHtml("#D97706"),
+                Margin = new Padding(0, 6, 12, 0)
             };
 
-            var photoBtnBar = new FlowLayoutPanel
+            var actionRow = new FlowLayoutPanel
             {
                 AutoSize = true,
                 FlowDirection = FlowDirection.LeftToRight,
-                WrapContents = false
+                WrapContents = true,
+                Margin = new Padding(0)
             };
 
             _btnOpenMaps = new Guna2Button
             {
                 Text = "Google Maps",
-                Size = new Size(118, 32),
+                Size = new Size(106, 32),
                 BorderRadius = 7,
                 FillColor = ColorTranslator.FromHtml("#0F766E"),
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
-                Cursor = Cursors.Hand
+                Cursor = Cursors.Hand,
+                Margin = new Padding(0, 0, 6, 4)
             };
             _btnOpenMaps.Click += BtnOpenMaps_Click;
 
             _btnCopyMapsLink = new Guna2Button
             {
                 Text = "Copy Link",
-                Size = new Size(92, 32),
+                Size = new Size(86, 32),
                 BorderRadius = 7,
                 BorderThickness = 1,
                 BorderColor = ColorTranslator.FromHtml("#0F766E"),
                 FillColor = Color.White,
                 ForeColor = ColorTranslator.FromHtml("#0F766E"),
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
-                Cursor = Cursors.Hand
+                Cursor = Cursors.Hand,
+                Margin = new Padding(0, 0, 6, 4)
             };
             _btnCopyMapsLink.Click += BtnCopyMapsLink_Click;
+
+            _btnWriteReview = new Guna2Button
+            {
+                Text = "Write a Review",
+                Size = new Size(150, 32),
+                BorderRadius = 7,
+                BorderThickness = 1,
+                BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
+                FillColor = ColorTranslator.FromHtml("#F8FAFC"),
+                HoverState = { FillColor = ColorTranslator.FromHtml("#CCFBF1"), ForeColor = ColorTranslator.FromHtml("#0F766E") },
+                ForeColor = ColorTranslator.FromHtml("#334155"),
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                Margin = new Padding(0, 0, 0, 4)
+            };
+            _btnWriteReview.Click += (_, _) => _rightTabs.SelectedIndex = 1;
+
+            var adminPhotoBar = new FlowLayoutPanel
+            {
+                AutoSize = true,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+                Margin = new Padding(0)
+            };
 
             _btnBrowsePhoto = new Guna2Button
             {
                 Text = "Browse Photo...",
-                Size = new Size(120, 32),
+                Size = new Size(118, 30),
                 BorderRadius = 7,
                 FillColor = ColorTranslator.FromHtml("#1E3A5F"),
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
-                Cursor = Cursors.Hand
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                Margin = new Padding(0, 0, 6, 0)
             };
             _btnBrowsePhoto.Click += BtnBrowsePhoto_Click;
 
             _btnClearPhoto = new Guna2Button
             {
                 Text = "Clear Photo",
-                Size = new Size(98, 32),
+                Size = new Size(94, 30),
                 BorderRadius = 7,
                 BorderThickness = 1,
                 BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
                 FillColor = Color.White,
                 ForeColor = ColorTranslator.FromHtml("#475569"),
-                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             _btnClearPhoto.Click += (_, _) =>
@@ -746,13 +799,19 @@ namespace TourDestination_VisitorFeed_App.Forms
                 DrawPlaceholderImage();
             };
 
-            photoBtnBar.Controls.AddRange(new Control[] { _btnOpenMaps, _btnCopyMapsLink, _btnBrowsePhoto, _btnClearPhoto });
-            photoPanel.Controls.AddRange(new Control[] { _picDestination, _lblDetailRatingBadge, photoBtnBar });
+            actionRow.Controls.AddRange(new Control[] { _lblDetailRatingBadge, _btnOpenMaps, _btnCopyMapsLink, _btnWriteReview });
+            adminPhotoBar.Controls.AddRange(new Control[] { _btnBrowsePhoto, _btnClearPhoto });
+            photoPanel.Controls.AddRange(new Control[] { heroFrame, actionRow, adminPhotoBar });
             photoPanel.Resize += (_, _) =>
             {
-                _picDestination.Location = new Point(Math.Max(0, (photoPanel.Width - _picDestination.Width) / 2), 4);
-                _lblDetailRatingBadge.Location = new Point(Math.Max(0, (photoPanel.Width - _lblDetailRatingBadge.Width) / 2), 240);
-                photoBtnBar.Location = new Point(Math.Max(0, (photoPanel.Width - photoBtnBar.Width) / 2), 270);
+                int w = Math.Max(320, photoPanel.Width - 4);
+                heroFrame.Size = new Size(w, 224);
+                heroFrame.Location = new Point(2, 4);
+                actionRow.Location = new Point(2, 236);
+                adminPhotoBar.Location = new Point(2, 276);
+                bool hasAdminButtons = _btnBrowsePhoto.Visible || _btnClearPhoto.Visible;
+                adminPhotoBar.Visible = hasAdminButtons;
+                photoPanel.Height = hasAdminButtons ? 316 : 280;
             };
             root.Controls.Add(photoPanel, 0, 0);
 
@@ -932,12 +991,12 @@ namespace TourDestination_VisitorFeed_App.Forms
                 Dock = DockStyle.Top,
                 AutoSize = true,
                 MinimumSize = new Size(420, 250),
-                FillColor = ColorTranslator.FromHtml("#F8FAFC"),
+                FillColor = Color.White,
                 Radius = 10,
-                ShadowColor = Color.FromArgb(20, 15, 23, 42),
-                ShadowDepth = 8,
+                ShadowColor = Color.FromArgb(18, 15, 23, 42),
+                ShadowDepth = 6,
                 ShadowShift = 2,
-                Padding = new Padding(16)
+                Padding = new Padding(14)
             };
 
             var stack = new TableLayoutPanel
@@ -945,75 +1004,180 @@ namespace TourDestination_VisitorFeed_App.Forms
                 Dock = DockStyle.Top,
                 AutoSize = true,
                 ColumnCount = 1,
-                Padding = new Padding(4)
+                Padding = new Padding(2)
             };
 
             _lblViewName = new Label
             {
                 Text = "Select a destination",
-                Font = new Font("Segoe UI", 14f, FontStyle.Bold),
+                Font = new Font("Segoe UI", 15.5f, FontStyle.Bold),
                 ForeColor = ColorTranslator.FromHtml("#0F172A"),
                 AutoSize = true,
-                MaximumSize = new Size(410, 0),
-                Margin = new Padding(0, 0, 0, 4)
+                MaximumSize = new Size(430, 0),
+                Margin = new Padding(0, 0, 0, 6)
+            };
+
+            var badgeRow = new FlowLayoutPanel
+            {
+                AutoSize = true,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = true,
+                Margin = new Padding(0, 0, 0, 12)
             };
 
             _lblViewCategory = new Label
             {
                 Text = "CATEGORY",
-                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
+                Font = new Font("Segoe UI", 8.2f, FontStyle.Bold),
                 ForeColor = ColorTranslator.FromHtml("#0F766E"),
+                BackColor = ColorTranslator.FromHtml("#CCFBF1"),
                 AutoSize = true,
-                Margin = new Padding(0, 0, 0, 8)
+                Padding = new Padding(10, 4, 10, 4),
+                Margin = new Padding(0, 0, 8, 0)
             };
+
+            _lblViewStatusPill = new Label
+            {
+                Text = "Open Now",
+                Font = new Font("Segoe UI", 8.2f, FontStyle.Bold),
+                ForeColor = ColorTranslator.FromHtml("#15803D"),
+                BackColor = ColorTranslator.FromHtml("#DCFCE7"),
+                AutoSize = true,
+                Padding = new Padding(10, 4, 10, 4),
+                Margin = new Padding(0)
+            };
+
+            badgeRow.Controls.Add(_lblViewCategory);
+            badgeRow.Controls.Add(_lblViewStatusPill);
+
+            var metaGrid = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                ColumnCount = 3,
+                Margin = new Padding(0, 0, 0, 12)
+            };
+            metaGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36f));
+            metaGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28f));
+            metaGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36f));
 
             _lblViewLocation = new Label
             {
-                Text = "Location: —",
-                Font = new Font("Segoe UI", 9.8f),
-                ForeColor = ColorTranslator.FromHtml("#334155"),
-                AutoSize = true,
-                MaximumSize = new Size(410, 0),
-                Margin = new Padding(0, 0, 0, 6)
+                Text = "—",
+                Font = new Font("Segoe UI", 9.3f, FontStyle.Bold),
+                ForeColor = ColorTranslator.FromHtml("#0F172A"),
+                Dock = DockStyle.Fill,
+                AutoSize = true
             };
 
             _lblViewFee = new Label
             {
-                Text = "Entry Fee: —",
-                Font = new Font("Segoe UI", 9.8f, FontStyle.Bold),
-                ForeColor = ColorTranslator.FromHtml("#1E3A5F"),
-                AutoSize = true,
-                Margin = new Padding(0, 0, 0, 6)
+                Text = "—",
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                ForeColor = ColorTranslator.FromHtml("#0F766E"),
+                Dock = DockStyle.Fill,
+                AutoSize = true
             };
 
             _lblViewHours = new Label
             {
-                Text = "Operating Hours: —",
-                Font = new Font("Segoe UI", 9.8f),
-                ForeColor = ColorTranslator.FromHtml("#334155"),
+                Text = "—",
+                Font = new Font("Segoe UI", 9.2f, FontStyle.Bold),
+                ForeColor = ColorTranslator.FromHtml("#0F172A"),
+                Dock = DockStyle.Fill,
+                AutoSize = true
+            };
+
+            metaGrid.Controls.Add(CreateMetaTile("LOCATION", _lblViewLocation, new Padding(0, 0, 6, 0)), 0, 0);
+            metaGrid.Controls.Add(CreateMetaTile("ENTRY FEE", _lblViewFee, new Padding(3, 0, 3, 0)), 1, 0);
+            metaGrid.Controls.Add(CreateMetaTile("OPERATING HOURS", _lblViewHours, new Padding(6, 0, 0, 0)), 2, 0);
+
+            var descCard = new Guna2Panel
+            {
+                Dock = DockStyle.Top,
                 AutoSize = true,
-                Margin = new Padding(0, 0, 0, 10)
+                FillColor = ColorTranslator.FromHtml("#F8FAFC"),
+                BorderRadius = 8,
+                BorderThickness = 1,
+                BorderColor = ColorTranslator.FromHtml("#E2E8F0"),
+                Padding = new Padding(12, 10, 12, 12),
+                Margin = new Padding(0)
+            };
+
+            var descStack = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                ColumnCount = 1
+            };
+
+            var lblAboutHeader = new Label
+            {
+                Text = "ABOUT THIS DESTINATION",
+                Font = new Font("Segoe UI", 8f, FontStyle.Bold),
+                ForeColor = ColorTranslator.FromHtml("#64748B"),
+                AutoSize = true,
+                Margin = new Padding(0, 0, 0, 6)
             };
 
             _lblViewDescription = new Label
             {
                 Text = "No description provided.",
-                Font = new Font("Segoe UI", 9.5f),
-                ForeColor = ColorTranslator.FromHtml("#475569"),
+                Font = new Font("Segoe UI", 10f),
+                ForeColor = ColorTranslator.FromHtml("#334155"),
                 AutoSize = true,
                 MaximumSize = new Size(410, 0),
-                Margin = new Padding(0, 4, 0, 0)
+                Margin = new Padding(0)
             };
 
+            descStack.Controls.Add(lblAboutHeader);
+            descStack.Controls.Add(_lblViewDescription);
+            descCard.Controls.Add(descStack);
+
             stack.Controls.Add(_lblViewName);
-            stack.Controls.Add(_lblViewCategory);
-            stack.Controls.Add(_lblViewLocation);
-            stack.Controls.Add(_lblViewFee);
-            stack.Controls.Add(_lblViewHours);
-            stack.Controls.Add(_lblViewDescription);
+            stack.Controls.Add(badgeRow);
+            stack.Controls.Add(metaGrid);
+            stack.Controls.Add(descCard);
 
             card.Controls.Add(stack);
             return card;
+        }
+
+        private static Guna2Panel CreateMetaTile(string caption, Label valueLabel, Padding margin)
+        {
+            var tile = new Guna2Panel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                MinimumSize = new Size(0, 60),
+                FillColor = ColorTranslator.FromHtml("#F8FAFC"),
+                BorderRadius = 8,
+                BorderThickness = 1,
+                BorderColor = ColorTranslator.FromHtml("#E2E8F0"),
+                Padding = new Padding(10, 8, 10, 8),
+                Margin = margin
+            };
+
+            var inner = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                ColumnCount = 1
+            };
+
+            var lblCaption = new Label
+            {
+                Text = caption,
+                Font = new Font("Segoe UI", 7.5f, FontStyle.Bold),
+                ForeColor = ColorTranslator.FromHtml("#64748B"),
+                AutoSize = true,
+                Margin = new Padding(0, 0, 0, 3)
+            };
+
+            inner.Controls.Add(lblCaption);
+            inner.Controls.Add(valueLabel);
+            tile.Controls.Add(inner);
+            return tile;
         }
 
         private Control BuildFeedbackPanel()
@@ -1022,12 +1186,13 @@ namespace TourDestination_VisitorFeed_App.Forms
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
-                RowCount = 4
+                RowCount = 5
             };
             container.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-            container.RowStyles.Add(new RowStyle(SizeType.Percent, 45f));
+            container.RowStyles.Add(new RowStyle(SizeType.Percent, 48f));
+            container.RowStyles.Add(new RowStyle(SizeType.Absolute, 118));
             container.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
-            container.RowStyles.Add(new RowStyle(SizeType.Percent, 55f));
+            container.RowStyles.Add(new RowStyle(SizeType.Percent, 52f));
 
             _lblFeedbackDestHeader = new Label
             {
@@ -1095,44 +1260,188 @@ namespace TourDestination_VisitorFeed_App.Forms
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
                 AutoGenerateColumns = false,
+                AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells,
+                ShowCellToolTips = true,
                 SelectionMode = DataGridViewSelectionMode.FullRowSelect,
                 MultiSelect = false,
                 RowHeadersVisible = false,
                 BackgroundColor = Color.White,
                 BorderStyle = BorderStyle.FixedSingle,
                 GridColor = ColorTranslator.FromHtml("#E2E8F0"),
-                RowTemplate = { Height = 34 }
+                RowTemplate = { Height = 44 }
             };
             StyleGrid(_dgvFeedback);
+            _dgvFeedback.Paint += DgvFeedback_Paint;
             _dgvFeedback.Columns.AddRange(new DataGridViewColumn[]
             {
                 new DataGridViewTextBoxColumn { DataPropertyName = "VisitorName", HeaderText = "Visitor", Width = 95 },
                 new DataGridViewTextBoxColumn { DataPropertyName = "Rating", HeaderText = "★", Width = 34 },
                 new DataGridViewTextBoxColumn { DataPropertyName = "VisitType", HeaderText = "Type", Width = 72 },
-                new DataGridViewTextBoxColumn { DataPropertyName = "Comment", HeaderText = "Comment", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill },
+                new DataGridViewTextBoxColumn
+                {
+                    Name = "Comment",
+                    DataPropertyName = "Comment",
+                    HeaderText = "Comment",
+                    AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+                    FillWeight = 140,
+                    DefaultCellStyle = new DataGridViewCellStyle
+                    {
+                        WrapMode = DataGridViewTriState.True,
+                        Padding = new Padding(4, 6, 4, 6)
+                    }
+                },
+                new DataGridViewImageColumn
+                {
+                    Name = "Photo",
+                    HeaderText = "Photo",
+                    ImageLayout = DataGridViewImageCellLayout.Zoom,
+                    Width = 56,
+                    DefaultCellStyle = { NullValue = null }
+                },
                 new DataGridViewTextBoxColumn { Name = "Status", DataPropertyName = "Status", HeaderText = "Status", Width = 64 },
-                new DataGridViewTextBoxColumn { DataPropertyName = "AdminReply", HeaderText = "Admin Reply", Width = 100 }
+                new DataGridViewTextBoxColumn
+                {
+                    Name = "AdminReply",
+                    DataPropertyName = "AdminReply",
+                    HeaderText = "Admin Reply",
+                    AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+                    FillWeight = 110,
+                    DefaultCellStyle = new DataGridViewCellStyle
+                    {
+                        WrapMode = DataGridViewTriState.True,
+                        Padding = new Padding(4, 6, 4, 6)
+                    }
+                }
             });
             _dgvFeedback.SelectionChanged += (_, _) => UpdateFeedbackActionButtons();
+            _dgvFeedback.CellFormatting += DgvFeedback_CellFormatting;
+            _dgvFeedback.CellPainting += DgvFeedback_CellPainting;
+            _dgvFeedback.CellToolTipTextNeeded += DgvFeedback_CellToolTipTextNeeded;
+            _dgvFeedback.CellClick += DgvFeedback_CellClick;
             container.Controls.Add(_dgvFeedback, 0, 1);
 
-            var modBar = new FlowLayoutPanel
+            // Selected-Row Detail Preview Card
+            _feedbackDetailCard = new Guna2Panel
             {
                 Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.LeftToRight,
-                Padding = new Padding(0, 4, 0, 4)
+                FillColor = ColorTranslator.FromHtml("#F8FAFC"),
+                BorderRadius = 8,
+                BorderThickness = 1,
+                BorderColor = ColorTranslator.FromHtml("#E2E8F0"),
+                Padding = new Padding(10, 8, 10, 8),
+                Margin = new Padding(0, 4, 0, 2),
+                AutoScroll = true
+            };
+
+            var previewLayout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                ColumnCount = 2,
+                RowCount = 1
+            };
+            previewLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            previewLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+
+            var previewTextStack = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                FlowDirection = FlowDirection.TopDown,
+                WrapContents = false,
+                Margin = new Padding(0)
+            };
+
+            var lblPreviewCommentHeader = new Label
+            {
+                Text = "VISITOR COMMENT",
+                AutoSize = true,
+                Font = new Font("Segoe UI", 7.5f, FontStyle.Bold),
+                ForeColor = ColorTranslator.FromHtml("#64748B"),
+                Margin = new Padding(0, 0, 0, 2)
+            };
+
+            _lblPreviewComment = new Label
+            {
+                Text = "Select a review to preview full comment and admin reply.",
+                AutoSize = true,
+                MaximumSize = new Size(460, 0),
+                Font = new Font("Segoe UI", 9f),
+                ForeColor = ColorTranslator.FromHtml("#0F172A"),
+                Margin = new Padding(0, 0, 0, 6)
+            };
+
+            _lblPreviewReplyBadge = new Label
+            {
+                Text = "ADMIN REPLY",
+                AutoSize = true,
+                Font = new Font("Segoe UI", 7.3f, FontStyle.Bold),
+                BackColor = ColorTranslator.FromHtml("#CCFBF1"),
+                ForeColor = ColorTranslator.FromHtml("#0F766E"),
+                Padding = new Padding(6, 2, 6, 2),
+                Margin = new Padding(0, 0, 0, 3),
+                Visible = false
+            };
+
+            _lblPreviewReply = new Label
+            {
+                Text = string.Empty,
+                AutoSize = true,
+                MaximumSize = new Size(460, 0),
+                Font = new Font("Segoe UI", 8.8f),
+                ForeColor = ColorTranslator.FromHtml("#334155"),
+                Margin = new Padding(0),
+                Visible = false
+            };
+
+            previewTextStack.Controls.AddRange(new Control[]
+            {
+                lblPreviewCommentHeader, _lblPreviewComment, _lblPreviewReplyBadge, _lblPreviewReply
+            });
+
+            _picPreviewPhoto = new Guna2PictureBox
+            {
+                Size = new Size(84, 84),
+                BorderRadius = 6,
+                SizeMode = PictureBoxSizeMode.Zoom,
+                FillColor = ColorTranslator.FromHtml("#E2E8F0"),
+                Cursor = Cursors.Hand,
+                Margin = new Padding(10, 2, 0, 2),
+                Visible = false
+            };
+            _picPreviewPhoto.Click += (_, _) =>
+            {
+                if (!string.IsNullOrWhiteSpace(_previewPhotoPath) && File.Exists(_previewPhotoPath))
+                    ShowFeedbackPhotoPreview(_previewPhotoPath, _previewPhotoVisitor ?? "Visitor");
+            };
+
+            previewLayout.Controls.Add(previewTextStack, 0, 0);
+            previewLayout.Controls.Add(_picPreviewPhoto, 1, 0);
+            _feedbackDetailCard.Controls.Add(previewLayout);
+            container.Controls.Add(_feedbackDetailCard, 0, 2);
+
+            var modBarHost = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(0)
+            };
+
+            var modBar = new Panel
+            {
+                Height = 36,
+                Top = 10,
+                BackColor = Color.Transparent
             };
 
             _btnEditFeedback = new Guna2Button
             {
                 Text = "Edit Selected",
-                Size = new Size(132, 36),
-                BorderRadius = 10,
+                Size = new Size(118, 36),
+                BorderRadius = 8,
                 FillColor = ColorTranslator.FromHtml("#1E3A5F"),
                 HoverState = { FillColor = ColorTranslator.FromHtml("#172554") },
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold),
-                Margin = new Padding(0, 4, 8, 4),
                 Cursor = Cursors.Hand
             };
             _btnEditFeedback.Click += BtnEditFeedback_Click;
@@ -1140,15 +1449,14 @@ namespace TourDestination_VisitorFeed_App.Forms
             _btnDeleteFeedback = new Guna2Button
             {
                 Text = "Delete Selected",
-                Size = new Size(142, 36),
-                BorderRadius = 10,
+                Size = new Size(130, 36),
+                BorderRadius = 8,
                 BorderThickness = 1,
                 BorderColor = ColorTranslator.FromHtml("#FECACA"),
                 FillColor = ColorTranslator.FromHtml("#FEF2F2"),
                 HoverState = { FillColor = ColorTranslator.FromHtml("#FEE2E2") },
                 ForeColor = ColorTranslator.FromHtml("#B91C1C"),
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold),
-                Margin = new Padding(0, 4, 0, 4),
                 Cursor = Cursors.Hand
             };
             _btnDeleteFeedback.Click += BtnDeleteFeedback_Click;
@@ -1156,12 +1464,11 @@ namespace TourDestination_VisitorFeed_App.Forms
             _btnFlagFeedback = new Guna2Button
             {
                 Text = "Flag",
-                Size = new Size(70, 34),
+                Size = new Size(84, 36),
                 BorderRadius = 8,
                 FillColor = ColorTranslator.FromHtml("#D97706"),
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
-                Margin = new Padding(8, 0, 0, 6),
+                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             _btnFlagFeedback.Click += async (_, _) => await ModerateSelectedFeedbackAsync("Flagged");
@@ -1169,12 +1476,11 @@ namespace TourDestination_VisitorFeed_App.Forms
             _btnHideFeedback = new Guna2Button
             {
                 Text = "Hide/Show",
-                Size = new Size(92, 34),
+                Size = new Size(104, 36),
                 BorderRadius = 8,
                 FillColor = ColorTranslator.FromHtml("#475569"),
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
-                Margin = new Padding(6, 0, 0, 6),
+                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             _btnHideFeedback.Click += async (_, _) => await ToggleHideSelectedFeedbackAsync();
@@ -1182,12 +1488,11 @@ namespace TourDestination_VisitorFeed_App.Forms
             _btnReplyFeedback = new Guna2Button
             {
                 Text = "Reply",
-                Size = new Size(76, 34),
+                Size = new Size(88, 36),
                 BorderRadius = 8,
                 FillColor = ColorTranslator.FromHtml("#0F766E"),
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
-                Margin = new Padding(6, 0, 0, 6),
+                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             _btnReplyFeedback.Click += BtnReplyFeedback_Click;
@@ -1196,49 +1501,10 @@ namespace TourDestination_VisitorFeed_App.Forms
             {
                 _btnEditFeedback, _btnDeleteFeedback, _btnFlagFeedback, _btnHideFeedback, _btnReplyFeedback
             });
-
-            _picSelectedFeedbackImage = new Guna2PictureBox
-            {
-                Size = new Size(56, 36),
-                SizeMode = PictureBoxSizeMode.Zoom,
-                BorderRadius = 6,
-                FillColor = ColorTranslator.FromHtml("#F1F5F9"),
-                Margin = new Padding(12, 0, 4, 4),
-                Cursor = Cursors.Hand,
-                Visible = false
-            };
-            _picSelectedFeedbackImage.Click += (_, _) =>
-            {
-                if (_picSelectedFeedbackImage.Image is null) return;
-                using var preview = new Form
-                {
-                    Text = "Visitor Photo Preview",
-                    Size = new Size(720, 520),
-                    StartPosition = FormStartPosition.CenterParent,
-                    BackColor = Color.Black
-                };
-                preview.Controls.Add(new PictureBox
-                {
-                    Dock = DockStyle.Fill,
-                    SizeMode = PictureBoxSizeMode.Zoom,
-                    Image = _picSelectedFeedbackImage.Image
-                });
-                preview.ShowDialog(this);
-            };
-
-            _lblSelectedFeedbackImage = new Label
-            {
-                Text = "Photo attached (click to view)",
-                AutoSize = true,
-                Font = new Font("Segoe UI", 8.2f, FontStyle.Italic),
-                ForeColor = ColorTranslator.FromHtml("#0F766E"),
-                Margin = new Padding(2, 10, 0, 0),
-                Visible = false
-            };
-
-            modBar.Controls.Add(_picSelectedFeedbackImage);
-            modBar.Controls.Add(_lblSelectedFeedbackImage);
-            container.Controls.Add(modBar, 0, 2);
+            modBarHost.Controls.Add(modBar);
+            modBarHost.Resize += (_, _) => CenterFeedbackActionButtons(modBarHost, modBar);
+            CenterFeedbackActionButtons(modBarHost, modBar);
+            container.Controls.Add(modBarHost, 0, 3);
 
             // Submit / Update Feedback Form
             var submitCard = new Guna2Panel
@@ -1509,7 +1775,7 @@ namespace TourDestination_VisitorFeed_App.Forms
             formGrid.SetColumnSpan(feedbackBtnBar, 2);
 
             submitCard.Controls.Add(formGrid);
-            container.Controls.Add(submitCard, 0, 3);
+            container.Controls.Add(submitCard, 0, 4);
 
             return container;
         }
@@ -1657,6 +1923,11 @@ namespace TourDestination_VisitorFeed_App.Forms
 
         private static void StyleGrid(Guna2DataGridView grid)
         {
+            grid.EnableHeadersVisualStyles = false;
+            grid.ColumnHeadersDefaultCellStyle.BackColor = ColorTranslator.FromHtml("#0F766E");
+            grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = ColorTranslator.FromHtml("#0F766E");
+            grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.White;
             grid.ThemeStyle.HeaderStyle.BackColor = ColorTranslator.FromHtml("#0F766E");
             grid.ThemeStyle.HeaderStyle.ForeColor = Color.White;
             grid.ThemeStyle.HeaderStyle.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
@@ -1667,6 +1938,178 @@ namespace TourDestination_VisitorFeed_App.Forms
             grid.ThemeStyle.RowsStyle.SelectionBackColor = ColorTranslator.FromHtml("#CCFBF1");
             grid.ThemeStyle.RowsStyle.SelectionForeColor = ColorTranslator.FromHtml("#0F172A");
             grid.ThemeStyle.AlternatingRowsStyle.BackColor = ColorTranslator.FromHtml("#F8FAFC");
+        }
+
+        private void DgvDestinations_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+                return;
+
+            string colName = _dgvDestinations.Columns[e.ColumnIndex].Name;
+            string text = e.Value?.ToString() ?? string.Empty;
+
+            switch (colName)
+            {
+                case "Destination":
+                    e.CellStyle.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+                    e.CellStyle.ForeColor = ColorTranslator.FromHtml("#0F172A");
+                    break;
+
+                case "Location":
+                    e.CellStyle.ForeColor = ColorTranslator.FromHtml("#475569");
+                    break;
+
+                case "EntryFee":
+                    if (string.Equals(text, "Free", StringComparison.OrdinalIgnoreCase))
+                    {
+                        e.CellStyle.Font = new Font("Segoe UI", 9.2f, FontStyle.Bold);
+                        e.CellStyle.ForeColor = ColorTranslator.FromHtml("#059669");
+                    }
+                    else
+                    {
+                        e.CellStyle.Font = new Font("Segoe UI", 9.2f, FontStyle.Bold);
+                        e.CellStyle.ForeColor = ColorTranslator.FromHtml("#1E293B");
+                    }
+                    break;
+
+                case "Rating":
+                    if (string.Equals(text, "No reviews", StringComparison.OrdinalIgnoreCase))
+                    {
+                        e.CellStyle.Font = new Font("Segoe UI", 9f, FontStyle.Italic);
+                        e.CellStyle.ForeColor = ColorTranslator.FromHtml("#94A3B8");
+                    }
+                    break;
+            }
+        }
+
+        private void DgvDestinations_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+                return;
+
+            string colName = _dgvDestinations.Columns[e.ColumnIndex].Name;
+            if (colName != "Category" && colName != "Status" && colName != "Rating")
+                return;
+
+            string text = e.FormattedValue?.ToString() ?? string.Empty;
+            bool isSelected = (e.State & DataGridViewElementStates.Selected) != 0;
+
+            if (colName == "Rating")
+            {
+                if (string.Equals(text, "No reviews", StringComparison.OrdinalIgnoreCase))
+                    return;
+
+                e.PaintBackground(e.CellBounds, true);
+
+                var item = _dgvDestinations.Rows[e.RowIndex].DataBoundItem as DestinationDisplayItem;
+                double avg = item?.AverageRating ?? 0;
+                Color scoreColor = avg >= 4.0
+                    ? ColorTranslator.FromHtml("#D97706")
+                    : avg >= 2.5
+                        ? ColorTranslator.FromHtml("#EA580C")
+                        : ColorTranslator.FromHtml("#DC2626");
+
+                int parenIdx = text.IndexOf('(');
+                string scorePart = parenIdx > 0 ? text[..parenIdx].TrimEnd() : text;
+                string countPart = parenIdx > 0 ? " " + text[parenIdx..] : string.Empty;
+
+                using var boldFont = new Font("Segoe UI", 9.2f, FontStyle.Bold);
+                using var regularFont = new Font("Segoe UI", 8.8f, FontStyle.Regular);
+                var scoreSize = TextRenderer.MeasureText(e.Graphics!, scorePart, boldFont, Size.Empty, TextFormatFlags.NoPadding);
+                int y = e.CellBounds.Top + (e.CellBounds.Height - scoreSize.Height) / 2;
+                int x = e.CellBounds.Left + 8;
+
+                TextRenderer.DrawText(e.Graphics!, scorePart, boldFont, new Point(x, y), scoreColor, TextFormatFlags.NoPadding);
+                if (!string.IsNullOrEmpty(countPart))
+                {
+                    var countColor = isSelected ? ColorTranslator.FromHtml("#334155") : ColorTranslator.FromHtml("#64748B");
+                    TextRenderer.DrawText(e.Graphics!, countPart, regularFont, new Point(x + scoreSize.Width + 2, y + 1), countColor, TextFormatFlags.NoPadding);
+                }
+
+                e.Handled = true;
+                return;
+            }
+
+            e.PaintBackground(e.CellBounds, true);
+
+            Color pillBack;
+            Color pillFore;
+            string pillText = text;
+
+            if (colName == "Status")
+            {
+                bool isOpen = string.Equals(text, "Open Now", StringComparison.OrdinalIgnoreCase);
+                pillBack = isOpen ? ColorTranslator.FromHtml("#DCFCE7") : ColorTranslator.FromHtml("#FEE2E2");
+                pillFore = isOpen ? ColorTranslator.FromHtml("#15803D") : ColorTranslator.FromHtml("#B91C1C");
+                pillText = isOpen ? "● Open Now" : "● Closed";
+            }
+            else
+            {
+                (pillBack, pillFore) = GetCategoryBadgeColors(text);
+            }
+
+            using var badgeFont = new Font("Segoe UI", 8.2f, FontStyle.Bold);
+            var textSize = TextRenderer.MeasureText(e.Graphics!, pillText, badgeFont, Size.Empty, TextFormatFlags.NoPadding);
+            int pillW = Math.Min(e.CellBounds.Width - 10, textSize.Width + 16);
+            int pillH = 24;
+            int pillX = e.CellBounds.Left + Math.Max(4, (e.CellBounds.Width - pillW) / 2);
+            int pillY = e.CellBounds.Top + (e.CellBounds.Height - pillH) / 2;
+            var pillRect = new Rectangle(pillX, pillY, pillW, pillH);
+
+            e.Graphics!.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using var path = CreateRoundedRectPath(pillRect, 12);
+            using var brush = new SolidBrush(pillBack);
+            e.Graphics.FillPath(brush, path);
+
+            TextRenderer.DrawText(
+                e.Graphics,
+                pillText,
+                badgeFont,
+                pillRect,
+                pillFore,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+
+            e.Handled = true;
+        }
+
+        private static (Color Back, Color Fore) GetCategoryBadgeColors(string category)
+        {
+            if (category.Contains("City", StringComparison.OrdinalIgnoreCase) ||
+                category.Contains("Urban", StringComparison.OrdinalIgnoreCase))
+                return (ColorTranslator.FromHtml("#DBEAFE"), ColorTranslator.FromHtml("#1D4ED8"));
+
+            if (category.Contains("Park", StringComparison.OrdinalIgnoreCase))
+                return (ColorTranslator.FromHtml("#DCFCE7"), ColorTranslator.FromHtml("#15803D"));
+
+            if (category.Contains("Beach", StringComparison.OrdinalIgnoreCase) ||
+                category.Contains("Island", StringComparison.OrdinalIgnoreCase))
+                return (ColorTranslator.FromHtml("#CFFAFE"), ColorTranslator.FromHtml("#0E7490"));
+
+            if (category.Contains("Heritage", StringComparison.OrdinalIgnoreCase) ||
+                category.Contains("Historical", StringComparison.OrdinalIgnoreCase))
+                return (ColorTranslator.FromHtml("#FEF3C7"), ColorTranslator.FromHtml("#B45309"));
+
+            if (category.Contains("Waterfall", StringComparison.OrdinalIgnoreCase) ||
+                category.Contains("River", StringComparison.OrdinalIgnoreCase))
+                return (ColorTranslator.FromHtml("#E0E7FF"), ColorTranslator.FromHtml("#4338CA"));
+
+            if (category.Contains("Mountain", StringComparison.OrdinalIgnoreCase) ||
+                category.Contains("Highland", StringComparison.OrdinalIgnoreCase))
+                return (ColorTranslator.FromHtml("#D1FAE5"), ColorTranslator.FromHtml("#047857"));
+
+            return (ColorTranslator.FromHtml("#F1F5F9"), ColorTranslator.FromHtml("#475569"));
+        }
+
+        private static System.Drawing.Drawing2D.GraphicsPath CreateRoundedRectPath(Rectangle rect, int radius)
+        {
+            var path = new System.Drawing.Drawing2D.GraphicsPath();
+            int d = radius * 2;
+            path.AddArc(rect.X, rect.Y, d, d, 180, 90);
+            path.AddArc(rect.Right - d, rect.Y, d, d, 270, 90);
+            path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90);
+            path.AddArc(rect.X, rect.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
         }
 
         private void ApplyRoleBasedAccess()
@@ -1683,8 +2126,36 @@ namespace TourDestination_VisitorFeed_App.Forms
             _btnFlagFeedback.Visible = isAdmin;
             _btnHideFeedback.Visible = isAdmin;
             _btnReplyFeedback.Visible = isAdmin;
+            if (_btnEditFeedback.Parent is Panel modBar && modBar.Parent is Panel modBarHost)
+                CenterFeedbackActionButtons(modBarHost, modBar);
             if (_dgvFeedback.Columns["Status"] is not null)
                 _dgvFeedback.Columns["Status"].Visible = isAdmin;
+        }
+
+        private void CenterFeedbackActionButtons(Panel host, Panel bar)
+        {
+            const int gap = 10;
+            var buttons = new[]
+            {
+                _btnEditFeedback, _btnDeleteFeedback, _btnFlagFeedback, _btnHideFeedback, _btnReplyFeedback
+            };
+
+            int x = 0;
+            int visibleCount = 0;
+            foreach (var btn in buttons)
+            {
+                if (!btn.Visible)
+                    continue;
+                if (visibleCount > 0)
+                    x += gap;
+                btn.Location = new Point(x, 0);
+                x += btn.Width;
+                visibleCount++;
+            }
+
+            bar.Width = Math.Max(0, x);
+            bar.Top = Math.Max(0, (host.ClientSize.Height - bar.Height) / 2);
+            bar.Left = Math.Max(0, (host.ClientSize.Width - bar.Width) / 2);
         }
 
         private async Task LoadAllDataAsync()
@@ -1825,10 +2296,10 @@ namespace TourDestination_VisitorFeed_App.Forms
             _editingDestinationId = item.DestinationId;
             _selectedImagePath = item.ImagePath;
 
-            string openBadge = item.IsOpenNow() ? "Open Now" : "Closed";
+            bool isOpen = item.IsOpenNow();
             _lblDetailRatingBadge.Text = item.ReviewCount > 0
-                ? $"{item.AverageRating:F1} ★ ({item.ReviewCount} reviews) • {openBadge}"
-                : $"No reviews yet • {openBadge}";
+                ? $"{item.AverageRating:F1} ★ ({item.ReviewCount} reviews)"
+                : "No reviews yet";
             LoadImageSafely(item.ImagePath);
 
             // Admin fields
@@ -1843,9 +2314,16 @@ namespace TourDestination_VisitorFeed_App.Forms
             // Visitor read-only card
             _lblViewName.Text = item.Name;
             _lblViewCategory.Text = item.Category.ToUpperInvariant();
-            _lblViewLocation.Text = $"Location: {item.Location}";
-            _lblViewFee.Text = $"Entry Fee: {item.EntryFeeDisplay}";
-            _lblViewHours.Text = $"Operating Hours: {item.OpeningHours} ({(item.IsOpenNow() ? "Open Now" : "Closed")})";
+            _lblViewStatusPill.Text = isOpen ? "Open Now" : "Closed";
+            _lblViewStatusPill.BackColor = ColorTranslator.FromHtml(isOpen ? "#DCFCE7" : "#FEE2E2");
+            _lblViewStatusPill.ForeColor = ColorTranslator.FromHtml(isOpen ? "#15803D" : "#B91C1C");
+
+            _lblViewLocation.Text = item.Location;
+            _lblViewFee.Text = item.EntryFeeDisplay;
+            _lblViewFee.ForeColor = item.EntryFee == 0
+                ? ColorTranslator.FromHtml("#0F766E")
+                : ColorTranslator.FromHtml("#0F172A");
+            _lblViewHours.Text = item.OpeningHours;
             _lblViewDescription.Text = string.IsNullOrWhiteSpace(item.Description)
                 ? "No description provided."
                 : item.Description;
@@ -2008,7 +2486,48 @@ namespace TourDestination_VisitorFeed_App.Forms
 
             _dgvFeedback.DataSource = null;
             _dgvFeedback.DataSource = query.ToList();
+            _dgvFeedback.Invalidate();
             UpdateFeedbackActionButtons();
+        }
+
+        private void DgvFeedback_Paint(object? sender, PaintEventArgs e)
+        {
+            if (_dgvFeedback.Rows.Count > 0)
+                return;
+
+            int headerHeight = _dgvFeedback.ColumnHeadersVisible ? _dgvFeedback.ColumnHeadersHeight : 0;
+            var bodyRect = new Rectangle(
+                0,
+                headerHeight,
+                _dgvFeedback.ClientSize.Width,
+                Math.Max(0, _dgvFeedback.ClientSize.Height - headerHeight));
+
+            if (bodyRect.Height < 40 || bodyRect.Width < 100)
+                return;
+
+            bool noReviewsAtAll = _currentDestinationFeedback.Count == 0;
+            string title = noReviewsAtAll
+                ? "No reviews yet for this destination"
+                : "No matching reviews found";
+            string subtitle = noReviewsAtAll
+                ? "Be the first to share your experience using the form below."
+                : "Try selecting 'All Stars' to view all visitor feedback.";
+
+            using var titleFont = new Font("Segoe UI", 11f, FontStyle.Bold);
+            using var subFont = new Font("Segoe UI", 9.5f, FontStyle.Regular);
+
+            var titleSize = TextRenderer.MeasureText(e.Graphics, title, titleFont, bodyRect.Size, TextFormatFlags.WordBreak);
+            var subSize = TextRenderer.MeasureText(e.Graphics, subtitle, subFont, bodyRect.Size, TextFormatFlags.WordBreak);
+            int totalHeight = titleSize.Height + 6 + subSize.Height;
+            int startY = bodyRect.Top + Math.Max(12, (bodyRect.Height - totalHeight) / 2);
+
+            var titleRect = new Rectangle(bodyRect.Left + 16, startY, bodyRect.Width - 32, titleSize.Height + 4);
+            var subRect = new Rectangle(bodyRect.Left + 16, startY + titleSize.Height + 6, bodyRect.Width - 32, subSize.Height + 4);
+
+            TextRenderer.DrawText(e.Graphics, title, titleFont, titleRect, ColorTranslator.FromHtml("#475569"),
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak);
+            TextRenderer.DrawText(e.Graphics, subtitle, subFont, subRect, ColorTranslator.FromHtml("#94A3B8"),
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak);
         }
 
         private async Task ModerateSelectedFeedbackAsync(string newStatus)
@@ -2084,41 +2603,187 @@ namespace TourDestination_VisitorFeed_App.Forms
             {
                 _btnEditFeedback.Enabled = false;
                 _btnDeleteFeedback.Enabled = false;
-                UpdateSelectedFeedbackImagePreview(null);
+                UpdateFeedbackDetailPreview(null);
                 return;
             }
 
             bool isOwner = string.Equals(selected.VisitorUsername, _currentUser.Username, StringComparison.OrdinalIgnoreCase);
             _btnEditFeedback.Enabled = isOwner;
             _btnDeleteFeedback.Enabled = _currentUser.IsAdmin || isOwner;
-            UpdateSelectedFeedbackImagePreview(selected.ImagePath);
+            UpdateFeedbackDetailPreview(selected);
         }
 
-        private void UpdateSelectedFeedbackImagePreview(string? imagePath)
+        private void UpdateFeedbackDetailPreview(VisitorFeedback? selected)
         {
-            _picSelectedFeedbackImage.Image?.Dispose();
-            _picSelectedFeedbackImage.Image = null;
-
-            if (string.IsNullOrWhiteSpace(imagePath) || !File.Exists(imagePath))
+            if (selected is null)
             {
-                _picSelectedFeedbackImage.Visible = false;
-                _lblSelectedFeedbackImage.Visible = false;
+                _lblPreviewComment.Text = _dgvFeedback.Rows.Count == 0
+                    ? "No feedback available to preview."
+                    : "Select a review to preview full comment and admin reply.";
+                _lblPreviewComment.ForeColor = ColorTranslator.FromHtml("#64748B");
+                _lblPreviewReplyBadge.Visible = false;
+                _lblPreviewReply.Visible = false;
+                _lblPreviewReply.Text = string.Empty;
+                _picPreviewPhoto.Image?.Dispose();
+                _picPreviewPhoto.Image = null;
+                _picPreviewPhoto.Visible = false;
+                _previewPhotoPath = null;
+                _previewPhotoVisitor = null;
+                return;
+            }
+
+            _lblPreviewComment.Text = string.IsNullOrWhiteSpace(selected.Comment)
+                ? "(No comment provided)"
+                : selected.Comment;
+            _lblPreviewComment.ForeColor = ColorTranslator.FromHtml("#0F172A");
+
+            if (!string.IsNullOrWhiteSpace(selected.AdminReply))
+            {
+                _lblPreviewReplyBadge.Visible = true;
+                _lblPreviewReply.Visible = true;
+                _lblPreviewReply.Text = selected.AdminReply;
+            }
+            else
+            {
+                _lblPreviewReplyBadge.Visible = false;
+                _lblPreviewReply.Visible = false;
+                _lblPreviewReply.Text = string.Empty;
+            }
+
+            _picPreviewPhoto.Image?.Dispose();
+            _picPreviewPhoto.Image = null;
+            _previewPhotoPath = null;
+            _previewPhotoVisitor = null;
+
+            if (!string.IsNullOrWhiteSpace(selected.ImagePath) && File.Exists(selected.ImagePath))
+            {
+                try
+                {
+                    using var stream = new FileStream(selected.ImagePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                    using var img = Image.FromStream(stream);
+                    _picPreviewPhoto.Image = new Bitmap(img);
+                    _picPreviewPhoto.Visible = true;
+                    _previewPhotoPath = selected.ImagePath;
+                    _previewPhotoVisitor = selected.VisitorName;
+                }
+                catch
+                {
+                    _picPreviewPhoto.Visible = false;
+                }
+            }
+            else
+            {
+                _picPreviewPhoto.Visible = false;
+            }
+        }
+
+        private void DgvFeedback_CellToolTipTextNeeded(object? sender, DataGridViewCellToolTipTextNeededEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+                return;
+
+            string colName = _dgvFeedback.Columns[e.ColumnIndex].Name;
+            if (colName != "Comment" && colName != "AdminReply")
+                return;
+
+            if (_dgvFeedback.Rows[e.RowIndex].DataBoundItem is not VisitorFeedback feedback)
+                return;
+
+            string? text = colName == "Comment" ? feedback.Comment : feedback.AdminReply;
+            if (!string.IsNullOrWhiteSpace(text))
+                e.ToolTipText = text;
+        }
+
+        private void DgvFeedback_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0 || _dgvFeedback.Columns[e.ColumnIndex].Name != "Photo")
+                return;
+
+            if (_dgvFeedback.Rows[e.RowIndex].DataBoundItem is VisitorFeedback feedback &&
+                !string.IsNullOrWhiteSpace(feedback.ImagePath) &&
+                File.Exists(feedback.ImagePath))
+            {
+                return;
+            }
+
+            e.PaintBackground(e.CellBounds, true);
+            using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            using var brush = new SolidBrush(ColorTranslator.FromHtml("#64748B"));
+            e.Graphics.DrawString("No photos", new Font("Segoe UI", 7.2f), brush, e.CellBounds, sf);
+            e.Handled = true;
+        }
+
+        private void DgvFeedback_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || _dgvFeedback.Columns[e.ColumnIndex].Name != "Photo")
+                return;
+
+            if (_dgvFeedback.Rows[e.RowIndex].DataBoundItem is not VisitorFeedback feedback ||
+                string.IsNullOrWhiteSpace(feedback.ImagePath) ||
+                !File.Exists(feedback.ImagePath))
+            {
+                e.Value = GetNoPhotosThumbnail();
                 return;
             }
 
             try
             {
-                using var stream = new FileStream(imagePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var stream = new FileStream(feedback.ImagePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
                 using var img = Image.FromStream(stream);
-                _picSelectedFeedbackImage.Image = new Bitmap(img);
-                _picSelectedFeedbackImage.Visible = true;
-                _lblSelectedFeedbackImage.Visible = true;
+                e.Value = new Bitmap(img, new Size(44, 34));
             }
             catch
             {
-                _picSelectedFeedbackImage.Visible = false;
-                _lblSelectedFeedbackImage.Visible = false;
+                e.Value = GetNoPhotosThumbnail();
             }
+        }
+
+        private Image GetNoPhotosThumbnail()
+        {
+            if (_noPhotosThumb is not null)
+                return _noPhotosThumb;
+
+            var bmp = new Bitmap(52, 34);
+            using var g = Graphics.FromImage(bmp);
+            g.Clear(Color.Transparent);
+            using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            using var brush = new SolidBrush(ColorTranslator.FromHtml("#64748B"));
+            g.DrawString("No photos", new Font("Segoe UI", 7.2f), brush, new RectangleF(0, 0, 52, 34), sf);
+            _noPhotosThumb = bmp;
+            return _noPhotosThumb;
+        }
+
+        private void DgvFeedback_CellClick(object? sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0 || _dgvFeedback.Columns[e.ColumnIndex].Name != "Photo")
+                return;
+
+            if (_dgvFeedback.Rows[e.RowIndex].DataBoundItem is VisitorFeedback feedback &&
+                !string.IsNullOrWhiteSpace(feedback.ImagePath) &&
+                File.Exists(feedback.ImagePath))
+            {
+                ShowFeedbackPhotoPreview(feedback.ImagePath, feedback.VisitorName);
+            }
+        }
+
+        private void ShowFeedbackPhotoPreview(string imagePath, string visitorName)
+        {
+            using var stream = new FileStream(imagePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var img = Image.FromStream(stream);
+            using var preview = new Form
+            {
+                Text = $"Visitor Photo — {visitorName}",
+                Size = new Size(720, 520),
+                StartPosition = FormStartPosition.CenterParent,
+                BackColor = Color.Black
+            };
+            preview.Controls.Add(new PictureBox
+            {
+                Dock = DockStyle.Fill,
+                SizeMode = PictureBoxSizeMode.Zoom,
+                Image = new Bitmap(img)
+            });
+            preview.ShowDialog(this);
         }
 
         private void BtnBrowsePhoto_Click(object? sender, EventArgs e)
@@ -2619,12 +3284,12 @@ namespace TourDestination_VisitorFeed_App.Forms
             if (!_currentUser.IsAdmin)
                 return;
 
-            bool exportFiltered = ConfirmGunaDialog("Export Scope",
-                "Export currently filtered destinations?\n(Click Yes for Filtered, No for All Destinations)");
-            var rows = exportFiltered ? _filteredDestinations : _allDestinations;
-            string filterSummary = exportFiltered
-                ? $"{_cmbCategoryFilter.SelectedItem}, {_cmbMinRatingFilter.SelectedItem}, {_cmbBudgetFilter.SelectedItem}"
-                : "All Destinations";
+            if (!ConfirmGunaDialog("Export PDF",
+                "Export the currently filtered destinations to PDF?"))
+                return;
+
+            var rows = _filteredDestinations;
+            string filterSummary = $"{_cmbCategoryFilter.SelectedItem}, {_cmbMinRatingFilter.SelectedItem}, {_cmbBudgetFilter.SelectedItem}";
 
             using var sfd = new SaveFileDialog
             {
