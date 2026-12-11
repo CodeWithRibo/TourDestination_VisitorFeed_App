@@ -111,6 +111,8 @@ namespace TourDestination_VisitorFeed_App.Forms
         private Guna2NumericUpDown _numEntryFee = null!;
         private Guna2DateTimePicker _dtpOpenTime = null!;
         private Guna2DateTimePicker _dtpCloseTime = null!;
+        private readonly Guna2Button[] _dayToggleButtons = new Guna2Button[7];
+        private Panel _operatingDaysPanel = null!;
         private Guna2TextBox _txtDescription = null!;
         private Guna2Button _btnNewDest = null!;
         private Guna2Button _btnSaveDest = null!;
@@ -124,6 +126,7 @@ namespace TourDestination_VisitorFeed_App.Forms
         private Label _lblViewLocation = null!;
         private Label _lblViewFee = null!;
         private Label _lblViewHours = null!;
+        private readonly Label[] _viewDayPills = new Label[7];
         private Label _lblViewDescription = null!;
 
    
@@ -599,12 +602,62 @@ namespace TourDestination_VisitorFeed_App.Forms
 
             _dgvDestinations.Columns.AddRange(new DataGridViewColumn[]
             {
-                new DataGridViewTextBoxColumn { Name = "Destination", DataPropertyName = "Name", HeaderText = "Destination", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 120 },
-                new DataGridViewTextBoxColumn { Name = "Category", DataPropertyName = "Category", HeaderText = "Category", Width = 112 },
-                new DataGridViewTextBoxColumn { Name = "Location", DataPropertyName = "Location", HeaderText = "Location", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 100 },
-                new DataGridViewTextBoxColumn { Name = "EntryFee", DataPropertyName = "EntryFeeDisplay", HeaderText = "Entry Fee", Width = 88 },
-                new DataGridViewTextBoxColumn { Name = "Status", DataPropertyName = "StatusDisplay", HeaderText = "Status", Width = 104 },
-                new DataGridViewTextBoxColumn { Name = "Rating", DataPropertyName = "RatingDisplay", HeaderText = "Rating", Width = 112 }
+                new DataGridViewTextBoxColumn
+                {
+                    Name = "Destination",
+                    DataPropertyName = "Name",
+                    HeaderText = "Destination",
+                    AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+                    FillWeight = 120,
+                    HeaderCell = { Style = { Alignment = DataGridViewContentAlignment.MiddleLeft } },
+                    DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleLeft }
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    Name = "Category",
+                    DataPropertyName = "Category",
+                    HeaderText = "Category",
+                    Width = 112,
+                    HeaderCell = { Style = { Alignment = DataGridViewContentAlignment.MiddleCenter } },
+                    DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter }
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    Name = "Location",
+                    DataPropertyName = "Location",
+                    HeaderText = "Location",
+                    AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+                    FillWeight = 100,
+                    HeaderCell = { Style = { Alignment = DataGridViewContentAlignment.MiddleLeft } },
+                    DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleLeft }
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    Name = "EntryFee",
+                    DataPropertyName = "EntryFeeDisplay",
+                    HeaderText = "Entry Fee",
+                    Width = 88,
+                    HeaderCell = { Style = { Alignment = DataGridViewContentAlignment.MiddleCenter } },
+                    DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter }
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    Name = "Status",
+                    DataPropertyName = "StatusDisplay",
+                    HeaderText = "Status",
+                    Width = 104,
+                    HeaderCell = { Style = { Alignment = DataGridViewContentAlignment.MiddleCenter } },
+                    DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter }
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    Name = "Rating",
+                    DataPropertyName = "RatingDisplay",
+                    HeaderText = "Rating",
+                    Width = 112,
+                    HeaderCell = { Style = { Alignment = DataGridViewContentAlignment.MiddleCenter } },
+                    DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter }
+                }
             });
             _dgvDestinations.SelectionChanged += DgvDestinations_SelectionChanged;
             _dgvDestinations.CellFormatting += DgvDestinations_CellFormatting;
@@ -878,7 +931,6 @@ namespace TourDestination_VisitorFeed_App.Forms
             layout.Controls.Add(WrapField("Location *", _txtDestLocation), 0, 1);
             layout.Controls.Add(WrapField("Entry Fee (PHP) *", _numEntryFee), 1, 1);
 
-            // Operating Hours Time Pickers
             _dtpOpenTime = new Guna2DateTimePicker
             {
                 Dock = DockStyle.Top,
@@ -907,6 +959,11 @@ namespace TourDestination_VisitorFeed_App.Forms
             layout.Controls.Add(WrapField("Opening Time *", _dtpOpenTime), 0, 2);
             layout.Controls.Add(WrapField("Closing Time *", _dtpCloseTime), 1, 2);
 
+            _operatingDaysPanel = BuildOperatingDaysSelector();
+            var daysWrapper = WrapField("Operating Days *", _operatingDaysPanel, 76);
+            layout.Controls.Add(daysWrapper, 0, 3);
+            layout.SetColumnSpan(daysWrapper, 2);
+
             _txtDescription = new Guna2TextBox
             {
                 Dock = DockStyle.Top,
@@ -920,7 +977,7 @@ namespace TourDestination_VisitorFeed_App.Forms
                 Font = new Font("Segoe UI", 9.5f)
             };
             var descWrapper = WrapField("Description", _txtDescription, 102);
-            layout.Controls.Add(descWrapper, 0, 3);
+            layout.Controls.Add(descWrapper, 0, 4);
             layout.SetColumnSpan(descWrapper, 2);
 
             var actionPanel = new FlowLayoutPanel
@@ -978,10 +1035,137 @@ namespace TourDestination_VisitorFeed_App.Forms
             _btnDeleteDest.Click += BtnDeleteDest_Click;
 
             actionPanel.Controls.AddRange(new Control[] { _btnNewDest, _btnSaveDest, _btnDeleteDest });
-            layout.Controls.Add(actionPanel, 0, 4);
+            layout.Controls.Add(actionPanel, 0, 5);
             layout.SetColumnSpan(actionPanel, 2);
 
             return layout;
+        }
+
+        private Panel BuildOperatingDaysSelector()
+        {
+            var container = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = true,
+                BackColor = Color.Transparent,
+                Padding = new Padding(0, 2, 0, 4),
+                Margin = new Padding(0, 0, 0, 8)
+            };
+
+            string[] dayNames = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+            for (int i = 0; i < dayNames.Length; i++)
+            {
+                var btn = new Guna2Button
+                {
+                    Text = dayNames[i],
+                    Size = new Size(46, 28),
+                    BorderRadius = 6,
+                    Font = new Font("Segoe UI", 8.2f, FontStyle.Bold),
+                    Padding = new Padding(0),
+                    TextOffset = new Point(0, 0),
+                    TextAlign = HorizontalAlignment.Center,
+                    UseTransparentBackground = true,
+                    Cursor = Cursors.Hand,
+                    Margin = new Padding(0, 0, 4, 4),
+                    Tag = true
+                };
+                UpdateDayPillVisual(btn, true);
+                btn.Click += (_, _) =>
+                {
+                    bool next = !(btn.Tag is bool b && b);
+                    btn.Tag = next;
+                    UpdateDayPillVisual(btn, next);
+                    MarkDestinationDirty();
+                };
+                _dayToggleButtons[i] = btn;
+                container.Controls.Add(btn);
+            }
+
+            void AddPresetButton(string label, string presetDays)
+            {
+                var font = new Font("Segoe UI", 8f, FontStyle.Bold);
+                int textWidth = TextRenderer.MeasureText(
+                    label,
+                    font,
+                    new Size(int.MaxValue, 28),
+                    TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width;
+
+                var presetBtn = new Guna2Button
+                {
+                    Text = label,
+                    Size = new Size(textWidth + 27, 30),
+                    BorderRadius = 6,
+                    BorderThickness = 1,
+                    BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
+                    FillColor = Color.White,
+                    ForeColor = ColorTranslator.FromHtml("#0D7377"),
+                    Font = font,
+                    Padding = new Padding(0),
+                    TextOffset = new Point(0, 0),
+                    TextAlign = HorizontalAlignment.Center,
+                    UseTransparentBackground = true,
+                    Cursor = Cursors.Hand,
+                    Margin = new Padding(4, 0, 0, 4)
+                };
+                presetBtn.Click += (_, _) =>
+                {
+                    SetOperatingDays(presetDays);
+                    MarkDestinationDirty();
+                };
+                container.Controls.Add(presetBtn);
+            }
+
+            AddPresetButton("Daily", "Mon,Tue,Wed,Thu,Fri,Sat,Sun");
+            AddPresetButton("Weekdays", "Mon,Tue,Wed,Thu,Fri");
+            AddPresetButton("Weekends", "Sat,Sun");
+
+            return container;
+        }
+
+        private static void UpdateDayPillVisual(Guna2Button btn, bool selected)
+        {
+            btn.FillColor = selected
+                ? ColorTranslator.FromHtml("#0D7377")
+                : ColorTranslator.FromHtml("#F1F5F9");
+            btn.ForeColor = selected
+                ? Color.White
+                : ColorTranslator.FromHtml("#475569");
+            btn.Font = new Font("Segoe UI", 8.2f, selected ? FontStyle.Bold : FontStyle.Regular);
+            btn.Padding = new Padding(5);
+            btn.TextOffset = new Point(0, 0);
+            btn.TextAlign = HorizontalAlignment.Center;
+        }
+
+        private void SetOperatingDays(string? operatingDays)
+        {
+            var active = DestinationDisplayItem.ParseOperatingDays(operatingDays);
+            DayOfWeek[] order =
+            {
+                DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+                DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday
+            };
+
+            for (int i = 0; i < order.Length; i++)
+            {
+                bool selected = active.Contains(order[i]);
+                _dayToggleButtons[i].Tag = selected;
+                UpdateDayPillVisual(_dayToggleButtons[i], selected);
+            }
+        }
+
+        private string GetSelectedOperatingDays()
+        {
+            string[] dayNames = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+            var selected = new List<string>(7);
+            for (int i = 0; i < _dayToggleButtons.Length; i++)
+            {
+                if (_dayToggleButtons[i].Tag is bool b && b)
+                    selected.Add(dayNames[i]);
+            }
+            return string.Join(",", selected);
         }
 
         private Guna2ShadowPanel BuildVisitorDetailCard()
@@ -1054,20 +1238,22 @@ namespace TourDestination_VisitorFeed_App.Forms
             {
                 Dock = DockStyle.Top,
                 AutoSize = true,
-                ColumnCount = 3,
+                ColumnCount = 2,
+                RowCount = 2,
                 Margin = new Padding(0, 0, 0, 12)
             };
-            metaGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36f));
-            metaGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28f));
-            metaGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36f));
+            metaGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+            metaGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+            metaGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            metaGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
             _lblViewLocation = new Label
             {
                 Text = "—",
                 Font = new Font("Segoe UI", 9.3f, FontStyle.Bold),
                 ForeColor = ColorTranslator.FromHtml("#0F172A"),
-                Dock = DockStyle.Fill,
-                AutoSize = true
+                AutoSize = true,
+                MaximumSize = new Size(185, 0)
             };
 
             _lblViewFee = new Label
@@ -1075,29 +1261,32 @@ namespace TourDestination_VisitorFeed_App.Forms
                 Text = "—",
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
                 ForeColor = ColorTranslator.FromHtml("#0F766E"),
-                Dock = DockStyle.Fill,
-                AutoSize = true
+                AutoSize = true,
+                MaximumSize = new Size(185, 0)
             };
 
             _lblViewHours = new Label
             {
                 Text = "—",
-                Font = new Font("Segoe UI", 9.2f, FontStyle.Bold),
+                Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
                 ForeColor = ColorTranslator.FromHtml("#0F172A"),
-                Dock = DockStyle.Fill,
-                AutoSize = true
+                AutoSize = true,
+                MaximumSize = new Size(390, 0)
             };
 
             metaGrid.Controls.Add(CreateMetaTile("LOCATION", _lblViewLocation, new Padding(0, 0, 6, 0)), 0, 0);
-            metaGrid.Controls.Add(CreateMetaTile("ENTRY FEE", _lblViewFee, new Padding(3, 0, 3, 0)), 1, 0);
-            metaGrid.Controls.Add(CreateMetaTile("OPERATING HOURS", _lblViewHours, new Padding(6, 0, 0, 0)), 2, 0);
+            metaGrid.Controls.Add(CreateMetaTile("ENTRY FEE", _lblViewFee, new Padding(6, 0, 0, 0)), 1, 0);
+
+            var hoursTile = BuildOperatingHoursTile();
+            metaGrid.Controls.Add(hoursTile, 0, 1);
+            metaGrid.SetColumnSpan(hoursTile, 2);
 
             var descCard = new Guna2Panel
             {
                 Dock = DockStyle.Top,
                 AutoSize = true,
                 FillColor = ColorTranslator.FromHtml("#F8FAFC"),
-                BorderRadius = 8,
+                BorderRadius = 10,
                 BorderThickness = 1,
                 BorderColor = ColorTranslator.FromHtml("#E2E8F0"),
                 Padding = new Padding(12, 10, 12, 12),
@@ -1176,6 +1365,69 @@ namespace TourDestination_VisitorFeed_App.Forms
 
             inner.Controls.Add(lblCaption);
             inner.Controls.Add(valueLabel);
+            tile.Controls.Add(inner);
+            return tile;
+        }
+
+        private Guna2Panel BuildOperatingHoursTile()
+        {
+            var tile = new Guna2Panel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                MinimumSize = new Size(0, 72),
+                FillColor = ColorTranslator.FromHtml("#F8FAFC"),
+                BorderRadius = 10,
+                BorderThickness = 1,
+                BorderColor = ColorTranslator.FromHtml("#E2E8F0"),
+                Padding = new Padding(12, 10, 12, 10),
+                Margin = new Padding(0, 10, 0, 0)
+            };
+
+            var inner = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                ColumnCount = 1
+            };
+
+            var lblCaption = new Label
+            {
+                Text = "OPERATING HOURS",
+                Font = new Font("Segoe UI", 7.5f, FontStyle.Bold),
+                ForeColor = ColorTranslator.FromHtml("#64748B"),
+                AutoSize = true,
+                Margin = new Padding(0, 0, 0, 4)
+            };
+
+            var dayPillsRow = new FlowLayoutPanel
+            {
+                AutoSize = true,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = true,
+                Margin = new Padding(0, 6, 0, 0)
+            };
+
+            string[] dayLabels = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+            for (int i = 0; i < dayLabels.Length; i++)
+            {
+                var pill = new Label
+                {
+                    Text = dayLabels[i],
+                    Font = new Font("Segoe UI", 8f, FontStyle.Regular),
+                    ForeColor = ColorTranslator.FromHtml("#94A3B8"),
+                    BackColor = ColorTranslator.FromHtml("#F1F5F9"),
+                    AutoSize = true,
+                    Padding = new Padding(6, 2, 6, 2),
+                    Margin = new Padding(0, 0, 4, 2)
+                };
+                _viewDayPills[i] = pill;
+                dayPillsRow.Controls.Add(pill);
+            }
+
+            inner.Controls.Add(lblCaption);
+            inner.Controls.Add(_lblViewHours);
+            inner.Controls.Add(dayPillsRow);
             tile.Controls.Add(inner);
             return tile;
         }
@@ -1320,7 +1572,7 @@ namespace TourDestination_VisitorFeed_App.Forms
             _dgvFeedback.CellClick += DgvFeedback_CellClick;
             container.Controls.Add(_dgvFeedback, 0, 1);
 
-            // Selected-Row Detail Preview Card
+           
             _feedbackDetailCard = new Guna2Panel
             {
                 Dock = DockStyle.Fill,
@@ -1964,11 +2216,13 @@ namespace TourDestination_VisitorFeed_App.Forms
                     {
                         e.CellStyle.Font = new Font("Segoe UI", 9.2f, FontStyle.Bold);
                         e.CellStyle.ForeColor = ColorTranslator.FromHtml("#059669");
+                        e.CellStyle.SelectionForeColor = ColorTranslator.FromHtml("#059669");
                     }
                     else
                     {
                         e.CellStyle.Font = new Font("Segoe UI", 9.2f, FontStyle.Bold);
                         e.CellStyle.ForeColor = ColorTranslator.FromHtml("#1E293B");
+                        e.CellStyle.SelectionForeColor = ColorTranslator.FromHtml("#0F172A");
                     }
                     break;
 
@@ -2016,8 +2270,12 @@ namespace TourDestination_VisitorFeed_App.Forms
                 using var boldFont = new Font("Segoe UI", 9.2f, FontStyle.Bold);
                 using var regularFont = new Font("Segoe UI", 8.8f, FontStyle.Regular);
                 var scoreSize = TextRenderer.MeasureText(e.Graphics!, scorePart, boldFont, Size.Empty, TextFormatFlags.NoPadding);
+                var countSize = string.IsNullOrEmpty(countPart)
+                    ? Size.Empty
+                    : TextRenderer.MeasureText(e.Graphics!, countPart, regularFont, Size.Empty, TextFormatFlags.NoPadding);
+                int totalWidth = scoreSize.Width + (string.IsNullOrEmpty(countPart) ? 0 : 2 + countSize.Width);
                 int y = e.CellBounds.Top + (e.CellBounds.Height - scoreSize.Height) / 2;
-                int x = e.CellBounds.Left + 8;
+                int x = e.CellBounds.Left + Math.Max(4, (e.CellBounds.Width - totalWidth) / 2);
 
                 TextRenderer.DrawText(e.Graphics!, scorePart, boldFont, new Point(x, y), scoreColor, TextFormatFlags.NoPadding);
                 if (!string.IsNullOrEmpty(countPart))
@@ -2309,6 +2567,7 @@ namespace TourDestination_VisitorFeed_App.Forms
             _txtDestLocation.Text = item.Location;
             _numEntryFee.Value = Math.Clamp(item.EntryFee, _numEntryFee.Minimum, _numEntryFee.Maximum);
             ParseOperatingHours(item.OpeningHours);
+            SetOperatingDays(item.OperatingDays);
             _txtDescription.Text = item.Description ?? string.Empty;
 
             // Visitor read-only card
@@ -2323,12 +2582,37 @@ namespace TourDestination_VisitorFeed_App.Forms
             _lblViewFee.ForeColor = item.EntryFee == 0
                 ? ColorTranslator.FromHtml("#0F766E")
                 : ColorTranslator.FromHtml("#0F172A");
-            _lblViewHours.Text = item.OpeningHours;
+            _lblViewHours.Text = string.IsNullOrWhiteSpace(item.OpeningHours)
+                ? "—"
+                : item.OpeningHours.Replace("-", "–");
+            UpdateViewDayPills(item.OperatingDays);
             _lblViewDescription.Text = string.IsNullOrWhiteSpace(item.Description)
                 ? "No description provided."
                 : item.Description;
             _hasUnsavedDestChanges = false;
             _suppressDirtyTracking = false;
+        }
+
+        private void UpdateViewDayPills(string? operatingDays)
+        {
+            var active = DestinationDisplayItem.ParseOperatingDays(operatingDays);
+            DayOfWeek[] order =
+            {
+                DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+                DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday
+            };
+
+            for (int i = 0; i < order.Length; i++)
+            {
+                bool isOpenDay = active.Contains(order[i]);
+                _viewDayPills[i].BackColor = isOpenDay
+                    ? ColorTranslator.FromHtml("#CCFBF1")
+                    : ColorTranslator.FromHtml("#F1F5F9");
+                _viewDayPills[i].ForeColor = isOpenDay
+                    ? ColorTranslator.FromHtml("#0F766E")
+                    : ColorTranslator.FromHtml("#94A3B8");
+                _viewDayPills[i].Font = new Font("Segoe UI", 8f, isOpenDay ? FontStyle.Bold : FontStyle.Regular);
+            }
         }
 
         private void ParseOperatingHours(string hours)
@@ -2359,6 +2643,7 @@ namespace TourDestination_VisitorFeed_App.Forms
             _numEntryFee.Value = 0m;
             _dtpOpenTime.Value = DateTime.Today.AddHours(6);
             _dtpCloseTime.Value = DateTime.Today.AddHours(18);
+            SetOperatingDays("Mon,Tue,Wed,Thu,Fri,Sat,Sun");
             _txtDescription.Clear();
             _selectedImagePath = null;
             _lblDetailRatingBadge.Text = "New Destination";
@@ -2896,6 +3181,12 @@ namespace TourDestination_VisitorFeed_App.Forms
                 valid = false;
             }
 
+            if (string.IsNullOrWhiteSpace(GetSelectedOperatingDays()))
+            {
+                _errorProvider.SetError(_operatingDaysPanel, "Select at least one operating day.");
+                valid = false;
+            }
+
             if (_numEntryFee.Value < 0m || _numEntryFee.Value > 999999.99m)
             {
                 _errorProvider.SetError(_numEntryFee, "Entry fee must be between 0.00 and 999,999.99.");
@@ -2959,6 +3250,7 @@ namespace TourDestination_VisitorFeed_App.Forms
                     Location = location,
                     EntryFee = _numEntryFee.Value,
                     OpeningHours = openingHours,
+                    OperatingDays = GetSelectedOperatingDays(),
                     Description = _txtDescription.Text.Trim(),
                     ImagePath = _selectedImagePath
                 };

@@ -43,6 +43,7 @@ namespace TourDestination_VisitorFeed_App.Data.MySql
                     `Location` VARCHAR(150) NOT NULL,
                     `EntryFee` DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
                     `OpeningHours` VARCHAR(80) NOT NULL,
+                    `OperatingDays` VARCHAR(60) NOT NULL DEFAULT 'Mon,Tue,Wed,Thu,Fri,Sat,Sun',
                     `Description` TEXT NULL,
                     `ImagePath` VARCHAR(500) NULL,
                     `IsActive` TINYINT(1) NOT NULL DEFAULT 1,
