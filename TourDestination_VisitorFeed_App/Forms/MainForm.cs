@@ -51,6 +51,10 @@ namespace TourDestination_VisitorFeed_App.Forms
 
         private List<DestinationDisplayItem> _allDestinations = new();
         private List<DestinationDisplayItem> _filteredDestinations = new();
+        private int _currentPage = 1;
+        private int _pageSize = 10;
+        private string _sortColumnName = string.Empty;
+        private bool _sortAscending = true;
         private List<VisitorFeedback> _currentDestinationFeedback = new();
         private DashboardMetrics _currentMetrics = new();
         private int? _editingDestinationId;
@@ -90,6 +94,11 @@ namespace TourDestination_VisitorFeed_App.Forms
 
         private Guna2DataGridView _dgvDestinations = null!;
         private Label _lblNoSearchFound = null!;
+        private Panel _paginationBar = null!;
+        private Guna2Button _btnPrevPage = null!;
+        private Guna2Button _btnNextPage = null!;
+        private Label _lblPageInfo = null!;
+        private Guna2ComboBox _cmbPageSize = null!;
 
 
         private Guna2TabControl _rightTabs = null!;
@@ -662,6 +671,7 @@ namespace TourDestination_VisitorFeed_App.Forms
             _dgvDestinations.SelectionChanged += DgvDestinations_SelectionChanged;
             _dgvDestinations.CellFormatting += DgvDestinations_CellFormatting;
             _dgvDestinations.CellPainting += DgvDestinations_CellPainting;
+            _dgvDestinations.ColumnHeaderMouseClick += DgvDestinations_ColumnHeaderMouseClick;
 
             _lblNoSearchFound = new Label
             {
@@ -674,8 +684,11 @@ namespace TourDestination_VisitorFeed_App.Forms
                 Visible = false
             };
 
+            _paginationBar = BuildPaginationBar();
+
             gridCard.Controls.Add(_lblNoSearchFound);
             gridCard.Controls.Add(_dgvDestinations);
+            gridCard.Controls.Add(_paginationBar);
             gridCard.Controls.Add(lblGridHeader);
             _lblNoSearchFound.BringToFront();
             split.Panel1.Controls.Add(gridCard);
@@ -2464,6 +2477,133 @@ namespace TourDestination_VisitorFeed_App.Forms
             _lblKpiTopSub.Text = $"{_currentMetrics.FreeDestinationsCount} free-entry destinations";
         }
 
+        private Panel BuildPaginationBar()
+        {
+            var bar = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 44,
+                BackColor = ColorTranslator.FromHtml("#F8FAFC"),
+                Padding = new Padding(8, 6, 8, 6)
+            };
+            bar.Paint += (_, e) =>
+            {
+                using var pen = new Pen(ColorTranslator.FromHtml("#E2E8F0"), 1);
+                e.Graphics.DrawLine(pen, 0, 0, bar.Width, 0);
+            };
+
+            _btnPrevPage = new Guna2Button
+            {
+                Text = "Previous",
+                Size = new Size(88, 30),
+                BorderRadius = 6,
+                BorderThickness = 1,
+                BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
+                FillColor = Color.White,
+                HoverState = { FillColor = ColorTranslator.FromHtml("#F1F5F9") },
+                ForeColor = ColorTranslator.FromHtml("#0D7377"),
+                DisabledState =
+                {
+                    FillColor = ColorTranslator.FromHtml("#F1F5F9"),
+                    ForeColor = ColorTranslator.FromHtml("#94A3B8"),
+                    BorderColor = ColorTranslator.FromHtml("#E2E8F0")
+                },
+                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                Enabled = false
+            };
+            _btnPrevPage.Click += (_, _) =>
+            {
+                if (_currentPage > 1)
+                {
+                    _currentPage--;
+                    BindDestinationsPage();
+                }
+            };
+
+            _btnNextPage = new Guna2Button
+            {
+                Text = "Next",
+                Size = new Size(72, 30),
+                BorderRadius = 6,
+                BorderThickness = 1,
+                BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
+                FillColor = Color.White,
+                HoverState = { FillColor = ColorTranslator.FromHtml("#F1F5F9") },
+                ForeColor = ColorTranslator.FromHtml("#0D7377"),
+                DisabledState =
+                {
+                    FillColor = ColorTranslator.FromHtml("#F1F5F9"),
+                    ForeColor = ColorTranslator.FromHtml("#94A3B8"),
+                    BorderColor = ColorTranslator.FromHtml("#E2E8F0")
+                },
+                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                Enabled = false
+            };
+            _btnNextPage.Click += (_, _) =>
+            {
+                int totalPages = Math.Max(1, (int)Math.Ceiling(_filteredDestinations.Count / (double)_pageSize));
+                if (_currentPage < totalPages)
+                {
+                    _currentPage++;
+                    BindDestinationsPage();
+                }
+            };
+
+            _cmbPageSize = new Guna2ComboBox
+            {
+                Size = new Size(92, 30),
+                BorderRadius = 6,
+                BorderColor = ColorTranslator.FromHtml("#CBD5E1"),
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = new Font("Segoe UI", 8.5f),
+                ForeColor = ColorTranslator.FromHtml("#334155")
+            };
+            _cmbPageSize.Items.AddRange(new object[] { "10 / page", "20 / page", "50 / page" });
+            _cmbPageSize.SelectedIndex = 0;
+            _cmbPageSize.SelectedIndexChanged += (_, _) =>
+            {
+                _pageSize = _cmbPageSize.SelectedIndex switch
+                {
+                    1 => 20,
+                    2 => 50,
+                    _ => 10
+                };
+                _currentPage = 1;
+                BindDestinationsPage();
+            };
+
+            _lblPageInfo = new Label
+            {
+                Text = "Page 1 of 1 • Showing 0–0 of 0",
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
+                ForeColor = ColorTranslator.FromHtml("#334155"),
+                BackColor = Color.Transparent
+            };
+
+            bar.Controls.AddRange(new Control[] { _btnPrevPage, _lblPageInfo, _btnNextPage, _cmbPageSize });
+            bar.Resize += (_, _) =>
+            {
+                int y = Math.Max(4, (bar.Height - 30) / 2);
+                _btnPrevPage.Location = new Point(8, y);
+
+                int right = bar.Width - 8;
+                _cmbPageSize.Location = new Point(right - _cmbPageSize.Width, y);
+                right = _cmbPageSize.Left - 8;
+
+                _btnNextPage.Location = new Point(right - _btnNextPage.Width, y);
+
+                int infoLeft = _btnPrevPage.Right + 8;
+                int infoWidth = Math.Max(60, _btnNextPage.Left - 8 - infoLeft);
+                _lblPageInfo.SetBounds(infoLeft, y, infoWidth, 30);
+            };
+
+            return bar;
+        }
+
         private void ApplyFilters()
         {
             string query = _txtSearch.Text.Trim();
@@ -2503,16 +2643,88 @@ namespace TourDestination_VisitorFeed_App.Forms
                 return matchesQuery && matchesCategory && matchesRating && matchesBudget;
             }).ToList();
 
+            ApplySortToFilteredDestinations();
+            _currentPage = 1;
+            BindDestinationsPage();
+        }
+
+        private void DgvDestinations_ColumnHeaderMouseClick(object? sender, DataGridViewCellMouseEventArgs e)
+        {
+            if (e.ColumnIndex < 0 || e.ColumnIndex >= _dgvDestinations.Columns.Count)
+                return;
+
+            string colName = _dgvDestinations.Columns[e.ColumnIndex].Name;
+            if (string.Equals(_sortColumnName, colName, StringComparison.Ordinal))
+            {
+                _sortAscending = !_sortAscending;
+            }
+            else
+            {
+                _sortColumnName = colName;
+                _sortAscending = true;
+            }
+
+            ApplySortToFilteredDestinations();
+            _currentPage = 1;
+            BindDestinationsPage();
+        }
+
+        private void ApplySortToFilteredDestinations()
+        {
+            if (string.IsNullOrEmpty(_sortColumnName) || _filteredDestinations.Count <= 1)
+                return;
+
+            Func<DestinationDisplayItem, object> keySelector = _sortColumnName switch
+            {
+                "Destination" => d => d.Name,
+                "Category" => d => d.Category,
+                "Location" => d => d.Location,
+                "EntryFee" => d => d.EntryFee,
+                "Status" => d => d.IsOpenNow() ? 1 : 0,
+                "Rating" => d => d.AverageRating,
+                _ => d => d.Name
+            };
+
+            _filteredDestinations = _sortAscending
+                ? _filteredDestinations.OrderBy(keySelector).ToList()
+                : _filteredDestinations.OrderByDescending(keySelector).ToList();
+
+            foreach (DataGridViewColumn col in _dgvDestinations.Columns)
+            {
+                col.HeaderCell.SortGlyphDirection = string.Equals(col.Name, _sortColumnName, StringComparison.Ordinal)
+                    ? (_sortAscending ? SortOrder.Ascending : SortOrder.Descending)
+                    : SortOrder.None;
+            }
+        }
+
+        private void BindDestinationsPage()
+        {
+            int totalCount = _filteredDestinations.Count;
+            int totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)_pageSize));
+            _currentPage = Math.Clamp(_currentPage, 1, totalPages);
+
+            var pageItems = _filteredDestinations
+                .Skip((_currentPage - 1) * _pageSize)
+                .Take(_pageSize)
+                .ToList();
+
             int? previousId = GetSelectedDestination()?.DestinationId;
 
             _dgvDestinations.DataSource = null;
-            _dgvDestinations.DataSource = _filteredDestinations;
+            _dgvDestinations.DataSource = pageItems;
 
-            if (_filteredDestinations.Count > 0)
+            _btnPrevPage.Enabled = _currentPage > 1;
+            _btnNextPage.Enabled = _currentPage < totalPages;
+
+            int startItem = totalCount == 0 ? 0 : ((_currentPage - 1) * _pageSize) + 1;
+            int endItem = totalCount == 0 ? 0 : Math.Min(_currentPage * _pageSize, totalCount);
+            _lblPageInfo.Text = $"Page {_currentPage} of {totalPages} • Showing {startItem}–{endItem} of {totalCount}";
+
+            if (pageItems.Count > 0)
             {
                 _lblNoSearchFound.Visible = false;
                 int rowIndex = previousId.HasValue
-                    ? _filteredDestinations.FindIndex(d => d.DestinationId == previousId.Value)
+                    ? pageItems.FindIndex(d => d.DestinationId == previousId.Value)
                     : 0;
                 if (rowIndex < 0) rowIndex = 0;
                 _dgvDestinations.ClearSelection();
